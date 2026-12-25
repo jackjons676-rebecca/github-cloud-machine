@@ -1,0 +1,481 @@
+name: machine
+
+# Ephemeral cloud machines on GitHub Actions runners.
+#
+# Each run starts N machines named <base>-1 .. <base>-N, joins each to Tailscale,
+# restores Hermes + 9Router (+ optional Reserve) state from this repo, keeps them
+# alive for ~5 hours, then backs the state up to `machines/<name>/` and logs out
+# of Tailscale before the runner is destroyed. The 6h cron starts a fresh fleet
+# with the backed-up state.
+#
+# Fork this repo, set the secrets listed in README.md, then either wait for the
+# cron or trigger it manually (workflow_dispatch with `machines` / `base_name`).
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      machines:
+        description: 'Number of machines (1-10). Empty = repo variable MACHINE_COUNT, else 1.'
+        required: false
+        default: ''
+      base_name:
+        description: 'Hostname prefix (box -> box-1, box-2). Empty = repo variable MACHINE_NAME, else "box".'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+# One fleet at a time: a new run (manual dispatch, restart, or the 6h cron)
+# waits in the queue until every machine of the previous run has backed up and
+# logged out of Tailscale.
+concurrency:
+  group: machine-fleet
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.calc.outputs.matrix }}
+      base: ${{ steps.calc.outputs.base }}
+      count: ${{ steps.calc.outputs.count }}
+    steps:
+      - id: calc
+        env:
+          IN_COUNT: ${{ inputs.machines }}
+          IN_BASE: ${{ inputs.base_name }}
+          VAR_COUNT: ${{ vars.MACHINE_COUNT }}
+          VAR_BASE: ${{ vars.MACHINE_NAME }}
+        run: |
+          set -euo pipefail
+          COUNT="${IN_COUNT:-${VAR_COUNT:-1}}"
+          BASE="${IN_BASE:-${VAR_BASE:-box}}"
+          case "$COUNT" in ''|*[!0-9]*) COUNT=1 ;; esac
+          if [ "$COUNT" -lt 1 ]; then COUNT=1; fi
+          if [ "$COUNT" -gt 10 ]; then COUNT=10; fi
+          BASE=$(printf '%s' "$BASE" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/^-*//; s/-*$//')
+          if [ -z "$BASE" ]; then BASE=box; fi
+          MATRIX=$(python3 -c 'import json,sys; print(json.dumps({"index": list(range(1, int(sys.argv[1])+1))}))' "$COUNT")
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Starting $COUNT machine(s): $BASE-1 .. $BASE-$COUNT"
+
+  machine:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      BASE_NAME: ${{ needs.prepare.outputs.base }}
+      MACHINE_NAME: ${{ needs.prepare.outputs.base }}-${{ matrix.index }}
+      MACHINE_INDEX: ${{ matrix.index }}
+      STOP_VARIABLE: MACHINE_STOP
+      RESERVE_REPO: ${{ vars.RESERVE_REPO }}
+    steps:
+      - name: 1. Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: 2. Setup OpenSSH Server & set runner password
+        env:
+          RUNNER_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RUNNER_PASSWORD" ]; then
+            echo "❌ RUNNER_PASSWORD secret is not set"; exit 1
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openssh-server
+          echo "runner:$RUNNER_PASSWORD" | sudo chpasswd
+          sudo sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
+          sudo systemctl restart ssh
+          sudo systemctl enable ssh
+          echo "✅ SSH ready for user runner"
+
+      - name: 3. Setup npm, PATH and environment variables persistently
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+          RUNNER_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          GH_TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          mkdir -p ~/.npm-global
+          npm config set prefix '~/.npm-global'
+          echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
+          echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.profile
+          echo "export GH_TOKEN=$GH_TOKEN" >> ~/.bashrc
+          echo "export GH_TOKEN=$GH_TOKEN" >> ~/.profile
+          echo "GH_TOKEN=$GH_TOKEN" | sudo tee -a /etc/environment >/dev/null
+          echo 'export INITIAL_PASSWORD="'"$RUNNER_PASSWORD"'"' >> ~/.bashrc
+          echo 'export INITIAL_PASSWORD="'"$RUNNER_PASSWORD"'"' >> ~/.profile
+          echo "INITIAL_PASSWORD=$RUNNER_PASSWORD" | sudo tee -a /etc/environment >/dev/null
+
+      - name: 4. Purge stale Tailscale nodes for this machine name
+        # A runner that dies before step 13 leaves its node registered in the
+        # tailnet; the next boot would then join as <name>-1. Delete leftovers
+        # first so the fresh runner always gets the plain name.
+        env:
+          TAILSCALE_API_KEY: ${{ secrets.TAILSCALE_API_KEY }}
+          WF_NAME: ${{ env.MACHINE_NAME }}
+        run: |
+          if [ -z "$TAILSCALE_API_KEY" ]; then
+            echo "⚠️ TAILSCALE_API_KEY secret not set — skipping stale-node purge."
+            exit 0
+          fi
+          cat > /tmp/purge_stale_ts.py <<'PYEOF'
+          import json, os, sys, urllib.request
+
+          wf = os.environ["WF_NAME"]
+          key = os.environ["TAILSCALE_API_KEY"]
+          req = urllib.request.Request(
+              "https://api.tailscale.com/api/v2/tailnet/-/devices",
+              headers={"Authorization": "Bearer " + key})
+          try:
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  devs = json.load(r).get("devices") or []
+          except Exception as exc:
+              print("WARN:" + str(exc))
+              sys.exit(0)
+          for d in devs:
+              name = (d.get("name") or "").split(".")[0]
+              suffix = name[len(wf) + 1:]
+              if name == wf or (name.startswith(wf + "-") and suffix.isdigit()):
+                  print(d.get("id", ""))
+          PYEOF
+          DEVICE_IDS=$(python3 /tmp/purge_stale_ts.py | grep -v '^WARN:' | grep -v '^$' || true)
+          if [ -z "$DEVICE_IDS" ]; then
+            echo "ℹ️ No stale node named $WF_NAME"
+          fi
+          for id in $DEVICE_IDS; do
+            if curl -fsS -X DELETE -H "Authorization: Bearer $TAILSCALE_API_KEY" "https://api.tailscale.com/api/v2/device/$id" >/dev/null; then
+              echo "✅ Deleted stale Tailscale node $id"
+            else
+              echo "⚠️ Failed to delete node $id"
+            fi
+          done
+
+      - name: 5. Connect Tailscale as exit node & show access info
+        env:
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAILSCALE_AUTHKEY" ]; then
+            echo "❌ TAILSCALE_AUTHKEY secret is not set"; exit 1
+          fi
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey="$TAILSCALE_AUTHKEY" --hostname="$MACHINE_NAME" --advertise-exit-node --accept-routes --accept-dns
+          ACTUAL=$(sudo tailscale status --json 2>/dev/null | python3 -c "import json,sys;print((json.load(sys.stdin).get('Self') or {}).get('HostName',''))" 2>/dev/null || echo '')
+          if [ "$ACTUAL" != "$MACHINE_NAME" ]; then
+            echo "❌ Joined as '$ACTUAL' instead of '$MACHINE_NAME' — a stale node is still holding the name."
+            exit 1
+          fi
+          echo "✅ Joined Tailscale as exactly '$ACTUAL'"
+          echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.conf >/dev/null
+          echo 'net.ipv6.conf.all.forwarding = 1' | sudo tee -a /etc/sysctl.conf >/dev/null
+          sudo sysctl -p /etc/sysctl.conf >/dev/null
+          TS_IP=$(sudo tailscale ip -4 | head -1)
+          echo "=================================================="
+          echo "  >>> $MACHINE_NAME IS LIVE! <<<"
+          echo "  Tailscale IP  : $TS_IP"
+          echo "  SSH           : ssh runner@$TS_IP"
+          echo "  9Router       : http://$TS_IP:20128"
+          if [ -n "$RESERVE_REPO" ]; then echo "  Reserve       : http://$TS_IP:8080"; fi
+          echo "=================================================="
+
+      - name: 6. Authenticate gh CLI
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          echo "$TOKEN" | gh auth login --with-token
+          gh auth setup-git
+          echo "✅ GitHub CLI authenticated as: $(gh api user -q .login)"
+
+      - name: 7. Install 9router globally and create symlink
+        run: |
+          set -euo pipefail
+          npm install -g wreq-js
+          npm install -g 9router
+          if [ -f ~/.npm-global/bin/9router ]; then
+            sudo ln -sf ~/.npm-global/bin/9router /usr/local/bin/9router
+            echo '✅ 9router installed and symlinked to /usr/local/bin/9router'
+          else
+            echo '⚠️ 9router binary not found after installation'
+          fi
+
+      - name: 8. Restore 9router database & start hidden (tray)
+        env:
+          INITIAL_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.9router/db
+          SRC="machines/$MACHINE_NAME/9router/data.sqlite"
+          [ -f "$SRC" ] || SRC="seed/9router/data.sqlite"
+          if [ -f "$SRC" ]; then
+            cp "$SRC" ~/.9router/db/data.sqlite
+            echo "✅ Restored 9router data.sqlite from $SRC"
+          else
+            echo "⚠️ No 9router backup found — starting fresh"
+          fi
+          nohup 9router --tray --skip-update -p 20128 > /tmp/9router.log 2>&1 &
+          sleep 6
+          if curl -fsS http://localhost:20128 >/dev/null 2>&1; then
+            echo '✅ 9router is live on http://localhost:20128'
+          else
+            echo '⚠️ 9router did not come up — check /tmp/9router.log'
+            tail -20 /tmp/9router.log || true
+          fi
+
+      - name: 9. Install Hermes Agent, restore state & start Telegram gateway
+        env:
+          HERMES_API_KEY: ${{ secrets.HERMES_CUSTOM_API_KEY }}
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+          TELEGRAM_ALLOWED_USERS: ${{ secrets.TELEGRAM_ALLOWED_USERS }}
+          TELEGRAM_BOT_TOKEN_INDEX: ${{ secrets[format('TELEGRAM_BOT_TOKEN_{0}', matrix.index)] }}
+          TELEGRAM_BOT_TOKEN_FALLBACK: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          GH_TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN_INDEX:-$TELEGRAM_BOT_TOKEN_FALLBACK}"
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "⚠️ No Telegram bot token for machine #$MACHINE_INDEX (set TELEGRAM_BOT_TOKEN_$MACHINE_INDEX or TELEGRAM_BOT_TOKEN)"
+          fi
+
+          # 1. Install Hermes Agent
+          curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+          export PATH="$HOME/.hermes/bin:$PATH"
+          echo '✅ Hermes Agent installed'
+
+          # 2. Restore state: this machine's own backup, else the shared seed
+          SRC="machines/$MACHINE_NAME/hermes"
+          [ -d "$SRC" ] || SRC="seed/hermes"
+          mkdir -p /home/runner/.hermes
+          D=/home/runner/.hermes
+          if [ -d "$SRC" ]; then
+            for item in memories skills cron hooks platforms sessions kanban; do
+              [ -d "$SRC/$item" ] && cp -r "$SRC/$item" "$D/"
+            done
+            for f in SOUL.md config.yaml kanban.db state.db channel_directory.json \
+                     gateway_state.json .skills_prompt_snapshot.json; do
+              [ -f "$SRC/$f" ] && cp "$SRC/$f" "$D/"
+            done
+            echo "✅ Restored hermes state from $SRC"
+          fi
+          # locks belong to the previous machine
+          rm -f "$D"/cron/.*.lock "$D"/memories/*.lock 2>/dev/null || true
+
+          # 3. Write ~/.hermes/.env from secrets (never committed)
+          {
+            echo "HERMES_CUSTOM_127_0_0_1_20128_API_KEY=${HERMES_API_KEY}"
+            echo "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}"
+            echo "TELEGRAM_ALLOWED_USERS=${TELEGRAM_ALLOWED_USERS}"
+            echo "TELEGRAM_HOME_CHANNEL=${TELEGRAM_ALLOWED_USERS}"
+            echo "GITHUB_TOKEN=${GH_TOKEN}"
+          } > ~/.hermes/.env
+          chmod 600 ~/.hermes/.env
+          echo '✅ Wrote ~/.hermes/.env from secrets'
+
+          # 4. MCP servers: Context7 + GitHub
+          hermes mcp install context7 2>&1 || true
+          echo "Y" | hermes mcp add github \
+            --command npx \
+            --args -y @modelcontextprotocol/server-github \
+            --env "GITHUB_PERSONAL_ACCESS_TOKEN=$GH_TOKEN" \
+            --connect-timeout 60 2>&1 || true
+          if ! grep -q "mcp_servers" ~/.hermes/config.yaml; then
+            printf '\nmcp_servers:\n  github:\n    command: npx\n    args: ["-y", "@modelcontextprotocol/server-github"]\n    env:\n      GITHUB_PERSONAL_ACCESS_TOKEN: "%s"\n    timeout: 120\n    connect_timeout: 60\n' "$GH_TOKEN" >> ~/.hermes/config.yaml
+            echo '✅ Appended mcp_servers (github) to config.yaml'
+          fi
+
+          # 5. Start the Telegram gateway
+          nohup hermes gateway run --replace > /tmp/hermes-gateway.log 2>&1 &
+          sleep 6
+          echo '✅ Hermes gateway launch attempted (logs: /tmp/hermes-gateway.log)'
+
+          # 6. Seed prompt -> real execution -> send result to Telegram
+          SEED_FILE="seed/hermes/seed-message.txt"
+          if [ -f "$SEED_FILE" ] && [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+            sleep 3
+            SEED_RESULT=$(hermes chat -q "$(cat "$SEED_FILE")" 2>/tmp/seed-warmup.log) \
+              && echo '✅ Seed executed via hermes chat' \
+              || echo '⚠️ Seed execution failed (see /tmp/seed-warmup.log)'
+            if [ -n "$SEED_RESULT" ]; then
+              echo "$SEED_RESULT" > /tmp/seed-result.txt
+              hermes send --to telegram --file /tmp/seed-result.txt \
+                && echo '✅ Seed result sent to Telegram' \
+                || echo '⚠️ Seed result failed to send'
+            else
+              hermes send --to telegram "$MACHINE_NAME online and ready." \
+                && echo '✅ Welcome message sent to Telegram' \
+                || echo '⚠️ Welcome message failed to send'
+            fi
+          fi
+
+      - name: 10. Install & restore the Reserve service (optional, needs RESERVE_REPO variable)
+        if: ${{ vars.RESERVE_REPO != '' }}
+        run: |
+          set -euo pipefail
+          TS_IP=$(sudo tailscale ip -4 | head -1)
+          REPO="$RESERVE_REPO"
+          curl -fsSL -o /tmp/reserve-deploy.sh "https://raw.githubusercontent.com/$REPO/main/deploy.sh" \
+            || curl -fsSL -o /tmp/reserve-deploy.sh "https://raw.githubusercontent.com/$REPO/master/deploy.sh"
+          sudo bash /tmp/reserve-deploy.sh --repo "https://github.com/$REPO.git" --ip "$TS_IP" 2>&1 | tail -20
+          echo '✅ reserve installed'
+
+          SRC="machines/$MACHINE_NAME/reserve/data.sqlite"
+          [ -f "$SRC" ] || SRC="seed/reserve/data.sqlite"
+          if [ -f "$SRC" ]; then
+            NTABLES=$(node -e "
+              const {DatabaseSync} = require('node:sqlite');
+              const d = new DatabaseSync(process.argv[1], { readOnly: true });
+              console.log(d.prepare(\"SELECT count(*) c FROM sqlite_master WHERE type='table'\").get().c);
+              d.close();
+            " "$SRC" 2>/dev/null || echo 0)
+            if [ "${NTABLES:-0}" -lt 5 ]; then
+              echo "⚠️ Backup has only ${NTABLES:-0} tables — NOT restoring"
+            else
+              sudo systemctl stop reserve
+              sudo cp "$SRC" /opt/reserve/data/reserve.db
+              sudo chown runner:runner /opt/reserve/data/reserve.db
+              sudo rm -f /opt/reserve/data/reserve.db-wal /opt/reserve/data/reserve.db-shm
+              sudo chmod 600 /opt/reserve/data/reserve.db
+              sudo systemctl start reserve
+              sleep 3
+              echo "✅ Restored reserve.db from $SRC (${NTABLES} tables)"
+            fi
+          else
+            echo 'ℹ️ No reserve backup yet — starting empty'
+          fi
+
+          for _ in 1 2 3 4 5; do
+            if curl -fsS http://127.0.0.1:8080/api/status >/dev/null 2>&1; then
+              echo "✅ reserve is live: $(curl -fsS http://127.0.0.1:8080/api/status)"
+              break
+            fi
+            sleep 2
+          done
+
+      - name: 11. Server Keep-Alive (300m)
+        # Polls the MACHINE_STOP repo variable once a minute. When the app sets
+        # it to 1, every machine leaves this loop so step 12 (backup) and step 13
+        # (Tailscale logout) run before the runner is destroyed. The flag is
+        # reset by the app before the next dispatch — never here, so all
+        # machines in the fleet see it.
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          for i in {1..300}; do
+            sleep 60
+            if GH_TOKEN="$TOKEN" gh api "repos/${{ github.repository }}/actions/variables/$STOP_VARIABLE" --jq .value 2>/dev/null | grep -qx '1'; then
+              echo "🛑 Stop requested via $STOP_VARIABLE=1 — leaving keep-alive so step 12 can back up."
+              break
+            fi
+            echo "[$i/300] $MACHINE_NAME is active (SSH + 9Router on 20128)..."
+          done
+
+      - name: 12. Sync hermes state, 9router data & reserve database back to repo
+        if: always()
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          GH_TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          DEST="machines/$MACHINE_NAME"
+          mkdir -p "$DEST/hermes"
+
+          # 1. Hermes dynamic state
+          H=/home/runner/.hermes
+          for item in memories skills cron hooks platforms sessions kanban; do
+            [ -d "$H/$item" ] && cp -r "$H/$item" "$DEST/hermes/"
+          done
+          for f in SOUL.md config.yaml kanban.db state.db channel_directory.json \
+                   gateway_state.json .skills_prompt_snapshot.json; do
+            [ -f "$H/$f" ] && cp "$H/$f" "$DEST/hermes/"
+          done
+          rm -f "$DEST"/hermes/cron/.*.lock "$DEST"/hermes/memories/*.lock 2>/dev/null || true
+          echo "✅ Copied hermes state → $DEST/hermes/"
+
+          # 2. 9router database
+          mkdir -p "$DEST/9router"
+          if [ -f ~/.9router/db/data.sqlite ]; then
+            cp ~/.9router/db/data.sqlite "$DEST/9router/data.sqlite"
+            echo '✅ Copied 9router data.sqlite'
+          fi
+
+          # 3. Reserve database (VACUUM INTO — never copy the WAL-mode .db directly)
+          if systemctl list-unit-files reserve.service >/dev/null 2>&1; then
+            sudo systemctl stop reserve || true
+            sleep 2
+            mkdir -p "$DEST/reserve"
+            sudo chmod 755 /opt/reserve /opt/reserve/data 2>/dev/null || true
+            if sudo test -f /opt/reserve/data/reserve.db; then
+              if node -e "
+                const {DatabaseSync} = require('node:sqlite');
+                const db = new DatabaseSync('/opt/reserve/data/reserve.db');
+                db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+                db.exec(\"VACUUM INTO '$PWD/$DEST/reserve/data.sqlite'\");
+                db.close();
+              " 2>/dev/null; then
+                echo "✅ Backed up reserve database ($(stat -c %s "$DEST/reserve/data.sqlite") bytes)"
+              else
+                echo '⚠️ VACUUM INTO failed — reserve backup left untouched'
+              fi
+            fi
+            sudo systemctl start reserve || true
+          fi
+
+          # 4. Redact token-shaped strings before they can reach this repo
+          if [ -f .github/scripts/scrub-secrets.mjs ]; then
+            node .github/scripts/scrub-secrets.mjs "$DEST" || echo '⚠️ scrub-secrets reported a problem'
+          fi
+
+          # 5. Commit & push (retry: other machines may push at the same time)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add "$DEST"
+          if git diff --cached --quiet; then
+            echo 'ℹ️ No changes to commit'
+          else
+            git commit -m "Sync $MACHINE_NAME state"
+            BRANCH="${GITHUB_REF_NAME}"
+            OK=0
+            for attempt in 1 2 3 4 5 6; do
+              git pull --rebase origin "$BRANCH" >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1 || true; }
+              if git push origin "$BRANCH"; then OK=1; break; fi
+              sleep $((attempt * 5 + RANDOM % 5))
+            done
+            if [ "$OK" != "1" ]; then
+              echo "❌ PUSH FAILED — these backups exist ONLY on this runner and will be lost"
+              exit 1
+            fi
+            echo "✅ Synced $MACHINE_NAME state to $BRANCH"
+          fi
+
+      - name: 13. Tailscale Logout (frees the machine name for the next run)
+        if: always()
+        run: |
+          sudo tailscale logout || true
+          echo "✅ Tailscale logout executed — hostname freed"
+          sleep 5
+          if sudo tailscale status --json >/dev/null 2>&1; then
+            echo "⚠️ tailscaled still reports a state after logout — the node may linger in the tailnet."
+          else
+            echo "✅ tailscaled is down — node fully removed"
+          fi
