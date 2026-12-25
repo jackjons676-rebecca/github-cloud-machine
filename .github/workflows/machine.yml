@@ -3,9 +3,11 @@ name: machine
 # Ephemeral cloud machines on GitHub Actions runners.
 #
 # Each run starts N machines named <base>-1 .. <base>-N, joins each to Tailscale,
-# restores Hermes + 9Router (+ optional Reserve) state from this repo, keeps them
-# alive for ~5 hours, then backs the state up to `machines/<name>/` and logs out
-# of Tailscale before the runner is destroyed. The 6h cron starts a fresh fleet
+# restores Hermes + 9Router + ~/data from this repo, installs PHP 8.5 + Composer
+# and starts Docker services (PostgreSQL, pgAdmin, MySQL, Redis), optionally
+# clones the PROJECT_REPO variable into /home/runner/workspace, keeps the machine
+# alive for ~5 hours, then backs state up to `machines/<name>/` and logs out of
+# Tailscale before the runner is destroyed. The 6h cron starts a fresh fleet
 # with the backed-up state.
 #
 # Fork this repo, set the secrets listed in README.md, then either wait for the
@@ -78,7 +80,7 @@ jobs:
       MACHINE_NAME: ${{ needs.prepare.outputs.base }}-${{ matrix.index }}
       MACHINE_INDEX: ${{ matrix.index }}
       STOP_VARIABLE: MACHINE_STOP
-      RESERVE_REPO: ${{ vars.RESERVE_REPO }}
+      PROJECT_REPO: ${{ vars.PROJECT_REPO }}
     steps:
       - name: 1. Checkout repository
         uses: actions/checkout@v6
@@ -94,7 +96,7 @@ jobs:
             echo "❌ RUNNER_PASSWORD secret is not set"; exit 1
           fi
           sudo apt-get update -qq
-          sudo apt-get install -y -qq openssh-server
+          sudo apt-get install -y -qq openssh-server rsync
           echo "runner:$RUNNER_PASSWORD" | sudo chpasswd
           sudo sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
           sudo sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
@@ -120,11 +122,10 @@ jobs:
           echo 'export INITIAL_PASSWORD="'"$RUNNER_PASSWORD"'"' >> ~/.bashrc
           echo 'export INITIAL_PASSWORD="'"$RUNNER_PASSWORD"'"' >> ~/.profile
           echo "INITIAL_PASSWORD=$RUNNER_PASSWORD" | sudo tee -a /etc/environment >/dev/null
+          echo "DB_PASSWORD=$RUNNER_PASSWORD" >> ~/.bashrc
+          echo "DB_PASSWORD=$RUNNER_PASSWORD" >> ~/.profile
 
       - name: 4. Purge stale Tailscale nodes for this machine name
-        # A runner that dies before step 13 leaves its node registered in the
-        # tailnet; the next boot would then join as <name>-1. Delete leftovers
-        # first so the fresh runner always gets the plain name.
         env:
           TAILSCALE_API_KEY: ${{ secrets.TAILSCALE_API_KEY }}
           WF_NAME: ${{ env.MACHINE_NAME }}
@@ -190,7 +191,10 @@ jobs:
           echo "  Tailscale IP  : $TS_IP"
           echo "  SSH           : ssh runner@$TS_IP"
           echo "  9Router       : http://$TS_IP:20128"
-          if [ -n "$RESERVE_REPO" ]; then echo "  Reserve       : http://$TS_IP:8080"; fi
+          echo "  pgAdmin       : http://$TS_IP:5050"
+          echo "  PostgreSQL    : $TS_IP:5432 (user app / pass RUNNER_PASSWORD / db app)"
+          echo "  MySQL         : $TS_IP:3306 (user app / pass RUNNER_PASSWORD / db app)"
+          echo "  Redis         : $TS_IP:6379"
           echo "=================================================="
 
       - name: 6. Authenticate gh CLI
@@ -203,7 +207,89 @@ jobs:
           gh auth setup-git
           echo "✅ GitHub CLI authenticated as: $(gh api user -q .login)"
 
-      - name: 7. Install 9router globally and create symlink
+      - name: 7. Clone project repository into /home/runner/workspace
+        if: ${{ vars.PROJECT_REPO != '' }}
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          RAW="$PROJECT_REPO"
+          RAW="${RAW#https://github.com/}"
+          RAW="${RAW#http://github.com/}"
+          RAW="${RAW%.git}"
+          RAW="${RAW#/}"
+          SLUG="$RAW"
+          mkdir -p /home/runner/workspace
+          if [ -d /home/runner/workspace/.git ]; then
+            git -C /home/runner/workspace remote set-url origin "https://github.com/${SLUG}.git"
+            git -C /home/runner/workspace fetch origin || true
+            echo "ℹ️ workspace already present ($SLUG)"
+          else
+            rm -rf /home/runner/workspace
+            git clone "https://x-access-token:${TOKEN}@github.com/${SLUG}.git" /home/runner/workspace
+            git -C /home/runner/workspace remote set-url origin "https://github.com/${SLUG}.git"
+            echo "✅ Cloned https://github.com/${SLUG} into /home/runner/workspace"
+          fi
+          git -C /home/runner/workspace config user.name "runner"
+          git -C /home/runner/workspace config user.email "runner@users.noreply.github.com"
+
+      - name: 7b. Restore ~/data folder from this machine's backup or seed
+        run: |
+          mkdir -p /home/runner/data
+          SRC="machines/$MACHINE_NAME/data"
+          [ -d "$SRC" ] || SRC="seed/data"
+          if [ -d "$SRC" ] && [ -n "$(ls -A "$SRC" 2>/dev/null)" ]; then
+            cp -a "$SRC"/. /home/runner/data/
+            find /home/runner/data -name .gitkeep -delete 2>/dev/null || true
+            echo "✅ Restored ~/data from $SRC ($(find /home/runner/data -type f | wc -l) files)"
+          else
+            echo "ℹ️ No data backup yet — ~/data starts empty"
+          fi
+
+      - name: 8. Install PHP 8.5 & Composer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq software-properties-common
+          sudo add-apt-repository -y ppa:ondrej/php >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            php8.5 php8.5-cli php8.5-common php8.5-fpm \
+            php8.5-mbstring php8.5-xml php8.5-mysql php8.5-pgsql php8.5-sqlite3 php8.5-curl \
+            php8.5-zip php8.5-bcmath php8.5-intl php8.5-gd php8.5-redis \
+            php8.5-tokenizer php8.5-fileinfo php8.5-ctype \
+            unzip
+          php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+          sudo php composer-setup.php --install-dir=/usr/local/bin --filename=composer
+          php -r "unlink('composer-setup.php');"
+          echo "✅ PHP $(php -r 'echo PHP_VERSION;') + Composer $(composer --version --no-ansi | head -1)"
+
+      - name: 9. Start Docker services (PostgreSQL, pgAdmin, MySQL, Redis)
+        env:
+          DB_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          docker compose version
+          cd "$GITHUB_WORKSPACE"
+          docker compose -f infra/compose.yml up -d
+          echo "⏳ Waiting for PostgreSQL and MySQL…"
+          PG_OK=0; MY_OK=0
+          for i in $(seq 1 40); do
+            if [ "$PG_OK" = "0" ] && docker compose -f infra/compose.yml exec -T postgres pg_isready -U app -d app >/dev/null 2>&1; then PG_OK=1; echo "✅ PostgreSQL ready"; fi
+            if [ "$MY_OK" = "0" ] && docker compose -f infra/compose.yml exec -T mysql mysqladmin ping -h 127.0.0.1 -u app -p"$DB_PASSWORD" --silent >/dev/null 2>&1; then MY_OK=1; echo "✅ MySQL ready"; fi
+            if [ "$PG_OK" = "1" ] && [ "$MY_OK" = "1" ]; then break; fi
+            sleep 3
+          done
+          docker compose -f infra/compose.yml ps
+          if [ "$PG_OK" != "1" ] || [ "$MY_OK" != "1" ]; then
+            echo "⚠️ One of the databases did not report ready in time — check: docker compose -f infra/compose.yml logs"
+          fi
+
+      - name: 10. Install 9router globally, restore db & start hidden (tray)
+        env:
+          INITIAL_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
         run: |
           set -euo pipefail
           npm install -g wreq-js
@@ -214,12 +300,6 @@ jobs:
           else
             echo '⚠️ 9router binary not found after installation'
           fi
-
-      - name: 8. Restore 9router database & start hidden (tray)
-        env:
-          INITIAL_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
-        run: |
-          set -euo pipefail
           mkdir -p ~/.9router/db
           SRC="machines/$MACHINE_NAME/9router/data.sqlite"
           [ -f "$SRC" ] || SRC="seed/9router/data.sqlite"
@@ -238,7 +318,7 @@ jobs:
             tail -20 /tmp/9router.log || true
           fi
 
-      - name: 9. Install Hermes Agent, restore state & start Telegram gateway
+      - name: 11. Install Hermes Agent, restore state & start Telegram gateway
         env:
           HERMES_API_KEY: ${{ secrets.HERMES_CUSTOM_API_KEY }}
           MY_PAT: ${{ secrets.MY_PAT }}
@@ -249,9 +329,13 @@ jobs:
         run: |
           set -euo pipefail
           GH_TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
-          TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN_INDEX:-$TELEGRAM_BOT_TOKEN_FALLBACK}"
-          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
-            echo "⚠️ No Telegram bot token for machine #$MACHINE_INDEX (set TELEGRAM_BOT_TOKEN_$MACHINE_INDEX or TELEGRAM_BOT_TOKEN)"
+          # TELEGRAM_BOT_TOKEN (without index) is only a fallback for machine #1,
+          # so machine #2+ can never share a bot token with machine #1 (two pollers
+          # on one token make Telegram answer 409 Conflict and messages get lost).
+          if [ "$MACHINE_INDEX" = "1" ]; then
+            TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN_INDEX:-$TELEGRAM_BOT_TOKEN_FALLBACK}"
+          else
+            TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN_INDEX}"
           fi
 
           # 1. Install Hermes Agent
@@ -275,7 +359,7 @@ jobs:
             echo "✅ Restored hermes state from $SRC"
           fi
           # locks belong to the previous machine
-          rm -f "$D"/cron/.*.lock "$D"/memories/*.lock 2>/dev/null || true
+          rm -f "$D"/cron/.*.lock "$D"/memories/*.lock "$D"/gateway_state.json 2>/dev/null || true
 
           # 3. Write ~/.hermes/.env from secrets (never committed)
           {
@@ -300,10 +384,19 @@ jobs:
             echo '✅ Appended mcp_servers (github) to config.yaml'
           fi
 
-          # 5. Start the Telegram gateway
-          nohup hermes gateway run --replace > /tmp/hermes-gateway.log 2>&1 &
-          sleep 6
-          echo '✅ Hermes gateway launch attempted (logs: /tmp/hermes-gateway.log)'
+          # Work inside the project checkout when there is one
+          WORKDIR=/home/runner/workspace
+          [ -d "$WORKDIR" ] || WORKDIR=/home/runner
+          cd "$WORKDIR"
+
+          # 5. Start the Telegram gateway only when this machine has a bot token
+          if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+            nohup hermes gateway run --replace > /tmp/hermes-gateway.log 2>&1 &
+            sleep 6
+            echo '✅ Hermes gateway launch attempted (logs: /tmp/hermes-gateway.log)'
+          else
+            echo "ℹ️ No Telegram bot token for $MACHINE_NAME (TELEGRAM_BOT_TOKEN_${MACHINE_INDEX} is empty) — gateway not started; use SSH + \`hermes chat\` instead."
+          fi
 
           # 6. Seed prompt -> real execution -> send result to Telegram
           SEED_FILE="seed/hermes/seed-message.txt"
@@ -324,53 +417,9 @@ jobs:
             fi
           fi
 
-      - name: 10. Install & restore the Reserve service (optional, needs RESERVE_REPO variable)
-        if: ${{ vars.RESERVE_REPO != '' }}
-        run: |
-          set -euo pipefail
-          TS_IP=$(sudo tailscale ip -4 | head -1)
-          REPO="$RESERVE_REPO"
-          curl -fsSL -o /tmp/reserve-deploy.sh "https://raw.githubusercontent.com/$REPO/main/deploy.sh" \
-            || curl -fsSL -o /tmp/reserve-deploy.sh "https://raw.githubusercontent.com/$REPO/master/deploy.sh"
-          sudo bash /tmp/reserve-deploy.sh --repo "https://github.com/$REPO.git" --ip "$TS_IP" 2>&1 | tail -20
-          echo '✅ reserve installed'
-
-          SRC="machines/$MACHINE_NAME/reserve/data.sqlite"
-          [ -f "$SRC" ] || SRC="seed/reserve/data.sqlite"
-          if [ -f "$SRC" ]; then
-            NTABLES=$(node -e "
-              const {DatabaseSync} = require('node:sqlite');
-              const d = new DatabaseSync(process.argv[1], { readOnly: true });
-              console.log(d.prepare(\"SELECT count(*) c FROM sqlite_master WHERE type='table'\").get().c);
-              d.close();
-            " "$SRC" 2>/dev/null || echo 0)
-            if [ "${NTABLES:-0}" -lt 5 ]; then
-              echo "⚠️ Backup has only ${NTABLES:-0} tables — NOT restoring"
-            else
-              sudo systemctl stop reserve
-              sudo cp "$SRC" /opt/reserve/data/reserve.db
-              sudo chown runner:runner /opt/reserve/data/reserve.db
-              sudo rm -f /opt/reserve/data/reserve.db-wal /opt/reserve/data/reserve.db-shm
-              sudo chmod 600 /opt/reserve/data/reserve.db
-              sudo systemctl start reserve
-              sleep 3
-              echo "✅ Restored reserve.db from $SRC (${NTABLES} tables)"
-            fi
-          else
-            echo 'ℹ️ No reserve backup yet — starting empty'
-          fi
-
-          for _ in 1 2 3 4 5; do
-            if curl -fsS http://127.0.0.1:8080/api/status >/dev/null 2>&1; then
-              echo "✅ reserve is live: $(curl -fsS http://127.0.0.1:8080/api/status)"
-              break
-            fi
-            sleep 2
-          done
-
-      - name: 11. Server Keep-Alive (300m)
+      - name: 12. Server Keep-Alive (300m)
         # Polls the MACHINE_STOP repo variable once a minute. When the app sets
-        # it to 1, every machine leaves this loop so step 12 (backup) and step 13
+        # it to 1, every machine leaves this loop so step 13 (backup) and step 14
         # (Tailscale logout) run before the runner is destroyed. The flag is
         # reset by the app before the next dispatch — never here, so all
         # machines in the fleet see it.
@@ -382,24 +431,26 @@ jobs:
           for i in {1..300}; do
             sleep 60
             if GH_TOKEN="$TOKEN" gh api "repos/${{ github.repository }}/actions/variables/$STOP_VARIABLE" --jq .value 2>/dev/null | grep -qx '1'; then
-              echo "🛑 Stop requested via $STOP_VARIABLE=1 — leaving keep-alive so step 12 can back up."
+              echo "🛑 Stop requested via $STOP_VARIABLE=1 — leaving keep-alive so step 13 can back up."
               break
             fi
-            echo "[$i/300] $MACHINE_NAME is active (SSH + 9Router on 20128)..."
+            echo "[$i/300] $MACHINE_NAME is active (SSH, 9Router :20128, pgAdmin :5050, Postgres :5432, MySQL :3306, Redis :6379)..."
           done
 
-      - name: 12. Sync hermes state, 9router data & reserve database back to repo
+      - name: 13. Sync hermes state, 9router data & ~/data back to repo
         if: always()
         env:
           MY_PAT: ${{ secrets.MY_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          cd "$GITHUB_WORKSPACE"
           GH_TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
           DEST="machines/$MACHINE_NAME"
-          mkdir -p "$DEST/hermes"
 
-          # 1. Hermes dynamic state
+          # 1. Hermes dynamic state (clean copy so removed files don't linger)
+          rm -rf "$DEST/hermes"
+          mkdir -p "$DEST/hermes"
           H=/home/runner/.hermes
           for item in memories skills cron hooks platforms sessions kanban; do
             [ -d "$H/$item" ] && cp -r "$H/$item" "$DEST/hermes/"
@@ -408,7 +459,7 @@ jobs:
                    gateway_state.json .skills_prompt_snapshot.json; do
             [ -f "$H/$f" ] && cp "$H/$f" "$DEST/hermes/"
           done
-          rm -f "$DEST"/hermes/cron/.*.lock "$DEST"/hermes/memories/*.lock 2>/dev/null || true
+          rm -f "$DEST"/hermes/cron/.*.lock "$DEST"/hermes/memories/*.lock "$DEST"/hermes/gateway_state.json 2>/dev/null || true
           echo "✅ Copied hermes state → $DEST/hermes/"
 
           # 2. 9router database
@@ -418,26 +469,29 @@ jobs:
             echo '✅ Copied 9router data.sqlite'
           fi
 
-          # 3. Reserve database (VACUUM INTO — never copy the WAL-mode .db directly)
-          if systemctl list-unit-files reserve.service >/dev/null 2>&1; then
-            sudo systemctl stop reserve || true
-            sleep 2
-            mkdir -p "$DEST/reserve"
-            sudo chmod 755 /opt/reserve /opt/reserve/data 2>/dev/null || true
-            if sudo test -f /opt/reserve/data/reserve.db; then
-              if node -e "
-                const {DatabaseSync} = require('node:sqlite');
-                const db = new DatabaseSync('/opt/reserve/data/reserve.db');
-                db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-                db.exec(\"VACUUM INTO '$PWD/$DEST/reserve/data.sqlite'\");
-                db.close();
-              " 2>/dev/null; then
-                echo "✅ Backed up reserve database ($(stat -c %s "$DEST/reserve/data.sqlite") bytes)"
-              else
-                echo '⚠️ VACUUM INTO failed — reserve backup left untouched'
-              fi
+          # 3. ~/data folder (excludes re-installable/huge dirs, per-file 50MB,
+          #    total 200MB cap so the push never fails on repo limits)
+          rm -rf "$DEST/data"
+          if [ -d /home/runner/data ] && [ -n "$(ls -A /home/runner/data 2>/dev/null)" ]; then
+            TMP_DATA=$(mktemp -d)
+            rsync -a --max-size=50M \
+              --exclude 'node_modules' --exclude 'vendor' --exclude '.cache' \
+              --exclude '__pycache__' --exclude '.npm' --exclude '.composer' \
+              /home/runner/data/ "$TMP_DATA/" 2>/dev/null || true
+            SIZE_KB=$(du -sk "$TMP_DATA" | awk '{print $1}')
+            if [ "${SIZE_KB:-0}" -gt 204800 ]; then
+              echo "⚠️ ~/data backup is $((SIZE_KB/1024))MB (>200MB cap after excludes) — SKIPPED so the push won't fail"
+              echo "   Move large files out of ~/data or clean them up."
+            elif [ "${SIZE_KB:-0}" -gt 0 ]; then
+              mkdir -p "$DEST/data"
+              cp -a "$TMP_DATA"/. "$DEST/data/"
+              echo "✅ Backed up ~/data (${SIZE_KB}KB after excludes)"
+            else
+              echo "ℹ️ ~/data is empty after excludes — nothing to back up"
             fi
-            sudo systemctl start reserve || true
+            rm -rf "$TMP_DATA"
+          else
+            echo "ℹ️ ~/data is empty — nothing to back up"
           fi
 
           # 4. Redact token-shaped strings before they can reach this repo
@@ -449,7 +503,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git add "$DEST"
+          git add -A "$DEST"
           if git diff --cached --quiet; then
             echo 'ℹ️ No changes to commit'
           else
@@ -468,7 +522,7 @@ jobs:
             echo "✅ Synced $MACHINE_NAME state to $BRANCH"
           fi
 
-      - name: 13. Tailscale Logout (frees the machine name for the next run)
+      - name: 14. Tailscale Logout (frees the machine name for the next run)
         if: always()
         run: |
           sudo tailscale logout || true
