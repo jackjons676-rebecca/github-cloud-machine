@@ -208,6 +208,8 @@ jobs:
           echo "✅ GitHub CLI authenticated as: $(gh api user -q .login)"
 
       - name: 7. Clone project repository into /home/runner/workspace
+        # optional dependency: a failure here must not kill the machine
+        continue-on-error: true
         if: ${{ vars.PROJECT_REPO != '' }}
         env:
           MY_PAT: ${{ secrets.MY_PAT }}
@@ -249,6 +251,8 @@ jobs:
           fi
 
       - name: 8. Install PHP 8.5 & Composer
+        # optional dependency: a failure here must not kill the machine
+        continue-on-error: true
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -267,6 +271,8 @@ jobs:
           echo "✅ PHP $(php -r 'echo PHP_VERSION;') + Composer $(composer --version --no-ansi | head -1)"
 
       - name: 9. Start Docker services (PostgreSQL, pgAdmin, MySQL, Redis)
+        # optional dependency: a failure here must not kill the machine
+        continue-on-error: true
         env:
           DB_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
         run: |
@@ -288,6 +294,8 @@ jobs:
           fi
 
       - name: 10. Install 9router globally, restore db & start hidden (tray)
+        # optional dependency: a failure here must not kill the machine
+        continue-on-error: true
         env:
           INITIAL_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
         run: |
@@ -319,6 +327,8 @@ jobs:
           fi
 
       - name: 11. Install Hermes Agent, restore state & start Telegram gateway
+        # optional dependency: a failure here must not kill the machine
+        continue-on-error: true
         env:
           HERMES_API_KEY: ${{ secrets.HERMES_CUSTOM_API_KEY }}
           MY_PAT: ${{ secrets.MY_PAT }}
@@ -430,7 +440,7 @@ jobs:
           TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
           for i in {1..300}; do
             sleep 60
-            if GH_TOKEN="$TOKEN" gh api "repos/${{ github.repository }}/actions/variables/$STOP_VARIABLE" --jq .value 2>/dev/null | grep -qx '1'; then
+            if GH_TOKEN="$TOKEN" timeout 20 gh api "repos/${{ github.repository }}/actions/variables/$STOP_VARIABLE" --jq .value 2>/dev/null | grep -qx '1'; then
               echo "🛑 Stop requested via $STOP_VARIABLE=1 — leaving keep-alive so step 13 can back up."
               break
             fi
