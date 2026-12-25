@@ -75,7 +75,7 @@ Fork این ریپو  ──►  Actions → machine (cron هر ۶ ساعت / د
 |---|---|---|
 | `TAILSCALE_AUTHKEY` | ✅ | Auth key از **Tailscale → Settings → Keys**. باید **Reusable** باشد (چون هر بار و برای هر ماشین استفاده می‌شود). |
 | `RUNNER_PASSWORD` | ✅ | رمز ورود SSH کاربر `runner`. همین مقدار رمز کاربر `app` در PostgreSQL/MySQL، رمز root در MySQL، و رمز `admin@example.com` در pgAdmin هم هست. |
-| `HERMES_CUSTOM_API_KEY` | برای Hermes | کلید API محلی 9Router — همان `Default Key` در دیتابیس 9Router (`seed/9router/data.sqlite` → جدول `apiKeys`). در `~/.hermes/.env` با نام `HERMES_CUSTOM_127_0_0_1_20128_API_KEY` قرار می‌گیرد و Hermes با `http://127.0.0.1:20128/v1` به 9Router وصل می‌شود. |
+| `HERMES_CUSTOM_API_KEY` | برای Hermes | کلید API محلی 9Router — همان `Default Key` در دیتابیس 9Router (`seed/9router/data.sqlite` → جدول `apiKeys` → ستون `key`، یا داشبورد 9Router → API Keys). **از قبل ثبت نشده؛ خودت باید واردش کنی.** در `~/.hermes/.env` با نام `HERMES_CUSTOM_127_0_0_1_20128_API_KEY` قرار می‌گیرد و Hermes با `http://127.0.0.1:20128/v1` به 9Router وصل می‌شود. |
 | `TELEGRAM_ALLOWED_USERS` | برای Hermes | **آی‌دی عددی تلگرام** شما (از ربات `@userinfobot`). چند نفر: با کاما جدا کن. همین مقدار `TELEGRAM_HOME_CHANNEL` هم می‌شود. |
 | `TELEGRAM_BOT_TOKEN_1` … `TELEGRAM_BOT_TOKEN_N` | برای Hermes | توکن ربات تلگرام از `@BotFather` برای ماشین شماره ۱، ۲، … . **هر ماشین ربات جدا لازم دارد** (یک توکن نمی‌تواند هم‌زمان توسط دو ماشین poll شود → تلگرام 409 Conflict می‌دهد). |
 | `TELEGRAM_BOT_TOKEN` | تک‌ماشینی | جایگزین `TELEGRAM_BOT_TOKEN_1`؛ **فقط برای ماشین ۱** استفاده می‌شود تا ماشین‌های دیگر با آن تداخل نکنند. |
