@@ -1,94 +1,338 @@
 # github-cloud-machine
 
-ماشین‌های ابری موقت روی GitHub Actions (رایگان) — با Tailscale، SSH، PHP 8.5 + Composer، Node.js، Docker (PostgreSQL + pgAdmin + MySQL + Redis)، Hermes Agent، 9Router و بکاپ/بازیابی خودکار وضعیت در همین ریپو.
+ماشین‌های ابری موقت روی GitHub Actions — با Tailscale، SSH، PHP 8.5 + Composer، Node.js، Docker (PostgreSQL + pgAdmin + MySQL + Redis)، Hermes Agent، 9Router، و بکاپ/بازیابی خودکار وضعیت در همین ریپو.
 
-هر اجرا (هر ۶ ساعت یا دستی) `N` ماشین به نام‌های `<base>-1` تا `<base>-N` می‌سازد؛ هر ماشین به Tailscale وصل می‌شود، وضعیت Hermes، 9Router و پوشه `~/data` را از ریپو برمی‌گرداند، پروژه‌ی `PROJECT_REPO` را کلون می‌کند، حدود ۵ ساعت روشن می‌ماند و قبل از خاموش شدن همه‌چیز را در `machines/<name>/` ذخیره می‌کند.
+هر اجرا (هر ۶ ساعت یا دستی) `N` ماشین به نام‌های `<base>-1` تا `<base>-N` می‌سازد. هر ماشین به Tailscale وصل می‌شود، وضعیت Hermes، 9Router و پوشه `~/data` را از ریپو برمی‌گرداند، پروژه‌ی `PROJECT_REPO` را کلون می‌کند، حدود ۵ ساعت روشن می‌ماند، و قبل از خاموش شدن همه‌چیز را در `machines/<name>/` ذخیره می‌کند تا اجرای بعدی همان وضعیت را تحویل بگیرد.
 
-## استفاده
+---
 
-1. این ریپو را **Fork** کن (تو هر اکانتی که می‌خواهی) — یا با دکمه فورک اپ دسکتاپ.
-2. در ریپوی فورک‌شده، **Settings → Secrets and variables → Actions** را باز کن و سکرت‌های زیر را بساز:
+## فهرست
 
-### سکرت‌های لازم (Secrets)
+- [نمای کلی](#نمای-کلی)
+- [شروع سریع](#شروع-سریع)
+- [سکرت‌ها](#سکرتها-secrets)
+- [متغیرها](#متغیرها-variables)
+- [اجرای دستی](#اجرای-دستی)
+- [سرویس‌ها و دسترسی‌ها](#سرویسها-و-دسترسیها)
+- [پوشه `~/data` و پروژه](#پوشه-data-و-پروژه)
+- [چرخه حیات یک ماشین](#چرخه-حیات-یک-ماشین)
+- [مراحل ورک‌فلو](#مراحل-ورکفلو)
+- [بکاپ و بازیابی](#بکاپ-و-بازیابی)
+- [چند ماشین](#چند-ماشین)
+- [خاموشی تمیز و ری‌استارت](#خاموشی-تمیز-و-ریاستارت)
+- [تنظیمات 9Router و Hermes](#تنظیمات-9router-و-hermes)
+- [محدودیت‌ها و نکات امنیتی](#محدودیتها-و-نکات-امنیتی)
+- [ساختار ریپو](#ساختار-ریپو)
+- [سفارشی‌سازی](#سفارشیسازی)
+- [عیب‌یابی](#عیبیابی)
+- [سوالات متداول](#سوالات-متداول)
+
+---
+
+## نمای کلی
+
+```
+Fork این ریپو  ──►  Actions → machine (cron هر ۶ ساعت / دستی)
+                         │
+                   job: prepare  (تعداد و نام ماشین‌ها → matrix)
+                         │
+        ┌────────────────┼────────────────┐
+        ▼                ▼                ▼
+   machine (1)      machine (2)      machine (N)     ← هر کدام یک GitHub runner جدا
+   box-1            box-2            box-N
+   • SSH + Tailscale (Exit Node)
+   • PHP 8.5 + Composer + Node + Docker
+   • PostgreSQL، pgAdmin، MySQL، Redis
+   • 9Router (:20128) با دیتابیس restore شده
+   • Hermes Agent (+ گیت‌وی تلگرام اگر توکن دارد)
+   • کلون PROJECT_REPO در /home/runner/workspace
+   • Keep-Alive ۳۰۰ دقیقه
+   • بکاپ → machines/<name>/ در ریپو
+   • Tailscale logout
+```
+
+- **زمان‌بندی:** cron `0 */6 * * *` (UTC) یعنی ۰۰:۰۰، ۰۶:۰۰، ۱۲:۰۰، ۱۸:۰۰.
+- **مدت هر ماشین:** ~۳۰۰ دقیقه Keep-Alive + چند دقیقه بوت و بکاپ؛ سقف ایمنی `timeout-minutes: 330`.
+- **تعداد ماشین:** ۱ تا ۱۰ (پیش‌فرض ۱).
+- **هم‌زمانی:** `concurrency: machine-fleet` → در هر لحظه فقط یک فلیت (یک اجرا) فعال است؛ درخواست جدید در صف می‌ماند تا اجرای قبلی بکاپ بگیرد و خارج شود.
+
+---
+
+## شروع سریع
+
+1. **Fork** کن (تو هر اکانتی) — یا از دکمه «🍴 فورک قالب به حساب من» در اپ دسکتاپ استفاده کن.
+2. در ریپوی فورک‌شده: **Settings → Secrets and variables → Actions**.
+3. سکرت‌ها و متغیرها را طبق جدول‌های پایین بساز.
+4. **Actions → machine → Run workflow** (یا صبر کن تا cron بعدی) — و در صورت استفاده از اپ، فقط دکمه «روشن کردن سرور» را بزن.
+
+> اپ دسکتاپ (`github_server`) همین کارها را با یک دکمه انجام می‌دهد: فورک می‌سازد، سکرت‌ها را ثبت می‌کند، متغیرها را هم‌راستا می‌کند، dispatch می‌کند، مراحل بوت را زنده نشان می‌دهد و IP/لینک ماشین‌ها را می‌دهد.
+
+---
+
+## سکرت‌ها (Secrets)
 
 | نام | اجباری؟ | توضیح |
 |---|---|---|
-| `TAILSCALE_AUTHKEY` | ✅ | Auth key از Tailscale → Settings → Keys. باید **Reusable** باشد. |
-| `RUNNER_PASSWORD` | ✅ | رمز ورود SSH کاربر `runner` (و رمز کاربر `app` در PostgreSQL/MySQL و pgAdmin). |
-| `HERMES_CUSTOM_API_KEY` | برای Hermes | کلید API محلی 9Router (همان `Default Key` در دیتابیس 9Router؛ با `seed/9router/data.sqlite` هماهنگ است). |
-| `TELEGRAM_ALLOWED_USERS` | برای Hermes | **آی‌دی عددی تلگرام** شما (از `@userinfobot`). چند نفر: با کاما. |
-| `TELEGRAM_BOT_TOKEN_1` … `TELEGRAM_BOT_TOKEN_N` | برای Hermes | توکن ربات تلگرام (از `@BotFather`) برای ماشین شماره ۱، ۲، … . هر ماشین ربات جدا لازم دارد (یک ربات نمی‌تواند هم‌زمان دو جا poll کند). برای تک‌ماشین `TELEGRAM_BOT_TOKEN` هم قبول است (فقط ماشین ۱). |
-| `MY_PAT` | توصیه‌شده | Personal Access Token با `repo` + `workflow`. برای push بکاپ‌ها، خاموشی تمیز (خواندن `MACHINE_STOP`)، کلون پروژه خصوصی و GitHub MCP در Hermes. اگر نباشد از `GITHUB_TOKEN` استفاده می‌شود (push ساده کار می‌کند، خاموشی تمیز ممکن است به cancel تبدیل شود). |
-| `TAILSCALE_API_KEY` | اختیاری | API key از Tailscale (Settings → API keys) برای پاک کردن نودهای جامانده با نام تکراری. |
+| `TAILSCALE_AUTHKEY` | ✅ | Auth key از **Tailscale → Settings → Keys**. باید **Reusable** باشد (چون هر بار و برای هر ماشین استفاده می‌شود). |
+| `RUNNER_PASSWORD` | ✅ | رمز ورود SSH کاربر `runner`. همین مقدار رمز کاربر `app` در PostgreSQL/MySQL، رمز root در MySQL، و رمز `admin@example.com` در pgAdmin هم هست. |
+| `HERMES_CUSTOM_API_KEY` | برای Hermes | کلید API محلی 9Router — همان `Default Key` در دیتابیس 9Router (`seed/9router/data.sqlite` → جدول `apiKeys`). در `~/.hermes/.env` با نام `HERMES_CUSTOM_127_0_0_1_20128_API_KEY` قرار می‌گیرد و Hermes با `http://127.0.0.1:20128/v1` به 9Router وصل می‌شود. |
+| `TELEGRAM_ALLOWED_USERS` | برای Hermes | **آی‌دی عددی تلگرام** شما (از ربات `@userinfobot`). چند نفر: با کاما جدا کن. همین مقدار `TELEGRAM_HOME_CHANNEL` هم می‌شود. |
+| `TELEGRAM_BOT_TOKEN_1` … `TELEGRAM_BOT_TOKEN_N` | برای Hermes | توکن ربات تلگرام از `@BotFather` برای ماشین شماره ۱، ۲، … . **هر ماشین ربات جدا لازم دارد** (یک توکن نمی‌تواند هم‌زمان توسط دو ماشین poll شود → تلگرام 409 Conflict می‌دهد). |
+| `TELEGRAM_BOT_TOKEN` | تک‌ماشینی | جایگزین `TELEGRAM_BOT_TOKEN_1`؛ **فقط برای ماشین ۱** استفاده می‌شود تا ماشین‌های دیگر با آن تداخل نکنند. |
+| `MY_PAT` | توصیه‌شده | Personal Access Token با دسترسی `repo` + `workflow` (classic). برای push بکاپ‌ها، خواندن متغیر `MACHINE_STOP` (خاموشی تمیز)، کلون پروژه خصوصی و GitHub MCP در Hermes. اگر نباشد از `GITHUB_TOKEN` استفاده می‌شود (push کار می‌کند ولی خاموشی تمیز ممکن است به cancel تبدیل شود). |
+| `TAILSCALE_API_KEY` | اختیاری | API key از **Tailscale → Settings → API keys**. برای پاک کردن نودهای جامانده با نام تکراری (`<name>` یا `<name>-<عدد>`). |
 
-### متغیرها (Variables) — اختیاری
+نکته‌ها:
+- سکرت‌ها هیچ‌وقت در ریپو commit نمی‌شوند؛ در بوت به `~/.hermes/.env` و env وار می‌شوند.
+- اگر `TELEGRAM_BOT_TOKEN_<n>` خالی باشد، آن ماشین بدون گیت‌وی تلگرام بالا می‌آید (SSH، 9Router، Hermes CLI و بقیه کار می‌کنند).
+- برای ساخت `MY_PAT`: GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token → تیک `repo` و `workflow`.
+
+---
+
+## متغیرها (Variables)
+
+در **Settings → Secrets and variables → Actions → Variables**.
 
 | نام | پیش‌فرض | توضیح |
 |---|---|---|
-| `MACHINE_COUNT` | `1` | تعداد ماشین‌ها (۱ تا ۱۰) در اجراهای زمان‌بندی‌شده. |
+| `MACHINE_COUNT` | `1` | تعداد ماشین‌ها (۱ تا ۱۰) در اجراهای زمان‌بندی‌شده و دستی (اگر در dispatch ورودی ندهی). |
 | `MACHINE_NAME` | `box` | پیشوند نام ماشین‌ها؛ ماشین‌ها `<prefix>-1`، `<prefix>-2`، … می‌شوند. |
-| `PROJECT_REPO` | خالی | ریپوی پروژه‌ای که همه ماشین‌ها باید کلون کنند (مثل `owner/academy1` یا `https://github.com/owner/academy1`). در بوت به `/home/runner/workspace` کلون می‌شود و Hermes همان‌جا کار می‌کند. |
+| `PROJECT_REPO` | خالی | ریپوی پروژه‌ای که همه ماشین‌ها باید کلون کنند. فرمت `owner/repo` یا `https://github.com/owner/repo(.git)`. در بوت به `/home/runner/workspace` کلون می‌شود و Hermes همان‌جا کار می‌کند. |
+| `MACHINE_STOP` | `0` | پرچم داخلی خاموشی تمیز. توسط اپ/شما روی `1` ست می‌شود → ماشین‌ها از Keep-Alive خارج می‌شوند تا بکاپ و logout اجرا شود. قبل از dispatch بعدی باید `0` شود (اپ خودش انجام می‌دهد). |
 
-3. اجرا:
-   - صبر کن تا cron بعدی (هر ۶ ساعت: ۰۰:۰۰، ۰۶:۰۰، ۱۲:۰۰، ۱۸:۰۰ UTC) بیاید، یا
-   - **Actions → machine → Run workflow** و در `machines` تعداد و در `base_name` پیشوند را بده.
+---
 
-## سرویس‌ها و دسترسی‌ها (روی هر ماشین)
+## اجرای دستی
+
+**Actions → machine → Run workflow**:
+
+| ورودی | توضیح |
+|---|---|
+| `machines` | تعداد ماشین‌ها (۱ تا ۱۰). خالی = متغیر `MACHINE_COUNT` یا ۱. |
+| `base_name` | پیشوند نام (مثلاً `box` → `box-1`, `box-2`). خالی = متغیر `MACHINE_NAME` یا `box`. |
+
+---
+
+## سرویس‌ها و دسترسی‌ها
+
+روی هر ماشین (روی IP تیل‌اسکیل):
 
 | سرویس | آدرس | اطلاعات ورود |
 |---|---|---|
-| SSH | `ssh runner@<tailscale-ip>` | کاربر `runner` / رمز `RUNNER_PASSWORD` |
-| 9Router | `http://<ip>:20128` | داشبورد 9Router |
-| pgAdmin | `http://<ip>:5050` | `admin@example.com` / رمز `RUNNER_PASSWORD` |
+| SSH | `ssh runner@<ip>` | کاربر `runner` / رمز `RUNNER_PASSWORD` |
+| 9Router | `http://<ip>:20128` | داشبورد 9Router (کلیدها/کمبوها/مدل‌ها) |
+| pgAdmin | `http://<ip>:5050` | ایمیل `admin@example.com` / رمز `RUNNER_PASSWORD` |
 | PostgreSQL 16 | `<ip>:5432` | کاربر `app` / رمز `RUNNER_PASSWORD` / دیتابیس `app` |
-| MySQL 8 | `<ip>:3306` | کاربر `app` / رمز `RUNNER_PASSWORD` / دیتابیس `app` (root: همان رمز) |
+| MySQL 8 | `<ip>:3306` | کاربر `app` / رمز `RUNNER_PASSWORD` / دیتابیس `app` (root همان رمز) |
 | Redis 7 | `<ip>:6379` | بدون رمز |
+| API سرور Hermes | `http://<ip>:8642` | کلید `HERMES_CUSTOM_API_KEY` (طبق `config.yaml`) |
 
-سرویس‌ها با `infra/compose.yml` بالا می‌آیند (`docker compose -f infra/compose.yml ps`).
-دیتابیس‌ها روی دیسک موقت رانر هستند؛ برای نگه‌داشتن داده، dump را داخل `~/data` بگذار.
+- سرویس‌های Docker با `infra/compose.yml` بالا می‌آیند: `docker compose -f infra/compose.yml ps`
+- دیتابیس‌ها روی دیسک موقت رانر هستند و با خاموش شدن از بین می‌روند؛ برای نگه‌داشتن داده، dump را داخل `~/data` بگذار (بکاپ می‌شود).
+- ابزارهای نصب‌شده در هر بوت: PHP 8.5 (+ افزونه‌های mysql/pgsql/sqlite3/redis/gd/intl/zip/…)، Composer، Node.js + npm، Docker + compose، git، gh، rsync، Hermes، 9Router.
 
-## پوشه `~/data`
+---
 
-هر فایلی که در `/home/runner/data` بگذاری (پروژه‌ی نصب‌شده، عکس، فایل‌ها) در بکاپ داخل `machines/<name>/data/` ریپو کپی و در بوت بعدی همان‌جا restore می‌شود.
+## پوشه `~/data` و پروژه
 
-- حذف‌شده‌ها از بکاپ: `node_modules`, `vendor`, `.cache`, `__pycache__`, `.npm`, `.composer`
-- هر فایل بزرگ‌تر از ۵۰MB و کل پوشه بالای ۲۰۰MB بکاپ نمی‌شود (تا push گیت‌هاب شکست نخورد)
-- توکن‌ها پیش از commit redact می‌شوند (`scrub-secrets.mjs`)
-- ⚠️ این ریپو عمومی است؛ فایل حساس در `~/data` نگذار.
+### `~/data` (`/home/runner/data`)
+هر چیزی که اینجا بگذاری (پروژه‌ی نصب‌شده، عکس، فایل، dump دیتابیس) در بکاپ داخل `machines/<name>/data/` ریپو کپی و در بوت بعدی همان‌جا restore می‌شود.
+
+- **حذف‌شده‌ها از بکاپ:** `node_modules`, `vendor`, `.cache`, `__pycache__`, `.npm`, `.composer`
+- **سقف‌ها:** هر فایل بزرگ‌تر از ۵۰MB نادیده گرفته می‌شود؛ اگر کل پوشه بعد از حذف‌ها بالای ۲۰۰MB شود، بکاپ `~/data` برای آن دور **کامل skipped** می‌شود (با پیام هشدار در لاگ) تا push شکست نخورد.
+- **redact:** توکن‌ها پیش از commit پاک/ستاره‌دار می‌شوند (`scrub-secrets.mjs`).
+- ⚠️ ریپو عمومی است؛ فایل حساس/شخصی در `~/data` نگذار.
+
+### `PROJECT_REPO`
+- در بوت به `/home/runner/workspace` کلون می‌شود (با توکن `MY_PAT` یا `GITHUB_TOKEN`).
+- `origin` بعد از کلون به URL تمیز `https://github.com/<owner>/<repo>.git` تغییر می‌کند و با `gh auth setup-git` می‌توانی push کنی.
+- Git identity داخل workspace: `runner <runner@users.noreply.github.com>`.
+- Hermes از همین پوشه اجرا می‌شود (cwd گیت‌وی و seed chat).
+- خود کد پروژه در ریپوی خودش version-control می‌شود؛ در بکاپ ماشین کپی نمی‌شود.
+
+---
+
+## چرخه حیات یک ماشین
+
+```
+t=0        dispatch اجرا
+t≈10s      prepare → matrix ساخته شد
+t≈0.5–2m   runner allocate؛ مرحله ۱–۵ (SSH، Tailscale، gh)
+t≈2–4m     کلون پروژه، restore ~/data، PHP+Composer
+t≈4–7m     docker pull و بالا آمدن Postgres/MySQL/pgAdmin/Redis
+t≈7–9m     9Router + Hermes + گیت‌وی تلگرام
+t≈9–14m    سرویس‌ها آماده → 5 ساعت Keep-Alive
+t≈+300m    خروج از حلقه → بکاپ (۱–۳ دقیقه) → Tailscale logout → پایان job
+```
+
+- بین پایان یک اجرا و cron بعدی حدود ۴۵–۵۵ دقیقه ماشین خاموش است.
+- با «ری‌استارت (با بکاپ)» می‌توان بدون وقفه ماشین جدید را جایگزین کرد.
+- `timeout-minutes: 330` سقف ایمنی است (باید بالاتر از Keep-Alive باشد تا مراحل `if: always()` بکاپ/خروج اجرا شوند).
+
+---
+
+## مراحل ورک‌فلو
+
+فایل: `.github/workflows/machine.yml`
+
+### job `prepare`
+ورودی‌های dispatch و متغیرهای `MACHINE_COUNT`/`MACHINE_NAME` را می‌خواند؛ تعداد را به بازه ۱–۱۰ محدود و نام پایه را پاک‌سازی (حروف کوچک، `a-z0-9-`) می‌کند؛ خروجی: `matrix = {index: [1..N]}`, `base`, `count`.
+
+### job `machine` (matrix، حداکثر ۱۰ موازی)
+متغیرهای محیطی: `MACHINE_NAME = <base>-<index>`, `MACHINE_INDEX`, `STOP_VARIABLE=MACHINE_STOP`, `PROJECT_REPO=vars.PROJECT_REPO`.
+
+1. **Checkout repository** — ریپوی ماشین (همین ریپو).
+2. **Setup OpenSSH Server & set runner password** — نصب `openssh-server` و `rsync`؛ ست کردن رمز `runner` از `RUNNER_PASSWORD`؛ فعال کردن `PasswordAuthentication`؛ ری‌استارت ssh. اگر `RUNNER_PASSWORD` نباشد، fail فوری.
+3. **Setup npm, PATH and environment variables persistently** — npm prefix `~/.npm-global`، اضافه به `PATH`، نوشتن `GH_TOKEN` (از `MY_PAT` یا `GITHUB_TOKEN`)، `INITIAL_PASSWORD` و `DB_PASSWORD` در `.bashrc`/`.profile`/`/etc/environment`.
+4. **Purge stale Tailscale nodes** — اگر `TAILSCALE_API_KEY` باشد، نودهای Tailscale با نام `MACHINE_NAME` یا `MACHINE_NAME-<عدد>` را حذف می‌کند تا نام تازه برای ماشین جدید آزاد باشد.
+5. **Connect Tailscale as exit node** — نصب Tailscale و `tailscale up --authkey=... --hostname=$MACHINE_NAME --advertise-exit-node --accept-routes --accept-dns`؛ بررسی اینکه دقیقاً با همان نام join شده؛ فعال کردن IP forwarding؛ چاپ IP و اطلاعات دسترسی.
+6. **Authenticate gh CLI** — `gh auth login --with-token` با `MY_PAT` (یا `GITHUB_TOKEN`) و `gh auth setup-git`.
+7. **Clone project repository** — اگر `PROJECT_REPO` خالی نباشد، به `/home/runner/workspace` کلون می‌شود.
+7b. **Restore `~/data`** — از `machines/<name>/data` وگرنه `seed/data`.
+8. **Install PHP 8.5 & Composer** — از PPA `ondrej/php` با افزونه‌های `cli fpm common mbstring xml mysql pgsql sqlite3 curl zip bcmath intl gd redis tokenizer fileinfo ctype` + Composer در `/usr/local/bin/composer`.
+9. **Start Docker services** — `docker compose -f infra/compose.yml up -d` و انتظار برای ready شدن PostgreSQL (`pg_isready`) و MySQL (`mysqladmin ping`) تا ۱۲۰ ثانیه؛ سپس `ps`.
+10. **Install 9router** — `npm i -g wreq-js 9router`، symlink در `/usr/local/bin`، بازیابی `~/.9router/db/data.sqlite` از `machines/<name>/9router/data.sqlite` وگرنه `seed/9router/data.sqlite`، اجرای `9router --tray --skip-update -p 20128` در پس‌زمینه و بررسی جواب HTTP.
+11. **Install Hermes Agent** — نصب از `hermes-agent.nousresearch.com/install.sh`؛ بازیابی وضعیت از `machines/<name>/hermes` وگرنه `seed/hermes` (پوشه‌های `memories skills cron hooks platforms sessions kanban` + فایل‌های `SOUL.md config.yaml kanban.db state.db channel_directory.json gateway_state.json .skills_prompt_snapshot.json`)؛ ساخت `~/.hermes/.env` از سکرت‌ها؛ نصب MCPهای `context7` و `github`؛ اگر توکن تلگرام آن ماشین موجود بود، `hermes gateway run --replace` در پس‌زمینه و ارسال پیام seed (`seed/hermes/seed-message.txt`) با `hermes chat -q` و `hermes send --to telegram`.
+    - انتخاب توکن: برای `MACHINE_INDEX=1` → `TELEGRAM_BOT_TOKEN_1` یا `TELEGRAM_BOT_TOKEN`؛ برای بقیه → فقط `TELEGRAM_BOT_TOKEN_<index>`.
+12. **Server Keep-Alive (300m)** — ۳۰۰ بار `sleep 60`؛ هر دقیقه متغیر `MACHINE_STOP` را می‌خواند؛ اگر `1` بود حلقه را می‌شکند (خودش صفر نمی‌کند تا همه ماشین‌های فلیت ببینند).
+13. **Sync back to repo** (`if: always()`) — بکاپ Hermes (کپی تمیز)، دیتابیس 9Router، پوشه `~/data` (با exclude/سقف)، redact توکن‌ها، commit و push با retry (۶ بار، backoff + jitter برای چند ماشین هم‌زمان)؛ اگر push نشد، fail با پیام واضح.
+14. **Tailscale Logout** (`if: always()`) — آزاد کردن نام ماشین برای اجرای بعدی.
+
+---
 
 ## بکاپ و بازیابی
 
 ```
 seed/                        # داده اولیه برای اولین بوت هر نام جدید
-  hermes/                    # وضعیت Hermes (memories, skills, cron, sessions, ...)
-  9router/data.sqlite        # تنظیمات 9Router (کلیدها، کمبوها، مدل‌ها، providerها)
+  hermes/                    # SOUL.md, config.yaml, memories/, skills/, cron/, sessions/, kanban.db, state.db, ...
+  hermes/seed-message.txt    # پیام اولیه‌ای که در بوت اول به Hermes/تلگرام فرستاده می‌شود
+  9router/data.sqlite        # کلیدها (apiKeys)، کمبوها (combos)، مدل‌ها (kv/customModels)، تنظیمات (settings)
   data/                      # پوشه داده اولیه (خالی)
-machines/<name>/             # بکاپ هر ماشین (بعد از اولین خاموشی)
-  hermes/  9router/data.sqlite  data/
+machines/<name>/             # بکاپ هر ماشین (پس از اولین خاموشی)
+  hermes/
+  9router/data.sqlite
+  data/
 ```
 
-- هنگام بوت: اگر `machines/<name>/...` باشد از همان، وگرنه از `seed/...` بازیابی می‌شود.
-- هنگام خاموشی (مرحله ۱۳): کپی → redact توکن‌ها → commit و push (با retry برای چند ماشین هم‌زمان).
-- هر ماشین در ریپوی پروژه‌ی خودش (`/home/runner/workspace`) یک کلون جدا دارد؛ push کردن تغییرات پروژه با `gh auth setup-git` آماده است.
+- **بوت:** `machines/<name>/...` اگر موجود باشد → وگرنه `seed/...`.
+- **خاموشی:** کپی → scrub → commit `Sync <name> state` → push به شاخه اجرا (`GITHUB_REF_NAME`).
+- هر ماشین فقط پوشه‌ی خودش (`machines/<name>/`) را می‌نویسد؛ push با retry برای هم‌زمانی چند ماشین.
+- فایل `9router/data.sqlite` تمام تنظیمات 9Router را دارد؛ جدول‌های مهم: `apiKeys`, `combos`, `kv` (customModels, disabledModels), `settings`, `providerConnections`, `usageHistory`.
+- `scrub-secrets.mjs` الگوهای توکن‌مانند (`ghp_/gho_/github_pat_/sk-/AKIA/xox*/AIza`) را byte-safe خنثی می‌کند تا GitHub Push Protection جلوی push بکاپ را نگیرد.
 
-## ساختار اجرا
+---
 
-- `prepare`: تعداد ماشین‌ها و نام پایه را حساب می‌کند و ماتریس می‌سازد.
-- `machine` (برای هر ماشین، موازی):
-  1. Checkout ریپو
-  2. SSH + کاربر `runner`
-  3. Node/npm + env
-  4. پاک‌سازی نود قدیمی Tailscale
-  5. اتصال Tailscale (Exit Node) با نام `<name>`
-  6. ورود `gh` CLI
-  7. کلون `PROJECT_REPO` → `/home/runner/workspace`
-  8. بازیابی `~/data`
-  9. PHP 8.5 + Composer
-  10. سرویس‌های Docker (PostgreSQL, pgAdmin, MySQL, Redis)
-  11. نصب 9Router + بازیابی دیتابیس
-  12. نصب Hermes + بازیابی وضعیت + MCPها + گیت‌وی تلگرام (اگر توکن دارد)
-  13. Keep-Alive 300 دقیقه (چک `MACHINE_STOP`)
-  14. بکاپ و push
-  15. خروج از Tailscale
-- `timeout-minutes: 330` و cron هر ۶ ساعت → هر ماشین ~۵ ساعت روشن است و بعد ماشین تازه با همان داده‌ها بالا می‌آید.
-- `concurrency: machine-fleet` → در هر لحظه فقط یک فلیت فعال است؛ درخواست جدید در صف می‌ماند تا اجرای قبلی بکاپ بگیرد و خارج شود.
+## چند ماشین
+
+- نام‌ها: `<base>-1` … `<base>-N` (مثلاً `box-1`, `box-2`, `box-3`).
+- هر ماشین یک runner جدا، IP تیل‌اسکیل جدا، بکاپ جدا (`machines/box-1/…`) و در صورت تنظیم، ربات تلگرام جدا (`TELEGRAM_BOT_TOKEN_1..N`) دارد.
+- همه از همان `PROJECT_REPO` کلون می‌گیرند و همان `TAILSCALE_AUTHKEY` و `MY_PAT` و `HERMES_CUSTOM_API_KEY` را استفاده می‌کنند.
+- **هشدار git:** اگر چند ماشین روی یک شاخه از `PROJECT_REPO` commit/push کنند، ممکن است conflict بخورند؛ یا کارها را بین ماشین‌ها تقسیم کن، یا از شاخه‌های جدا استفاده کن.
+- تست/آزمایش: با `machines=2` در Run workflow یا `MACHINE_COUNT=2`.
+
+---
+
+## خاموشی تمیز و ری‌استارت
+
+- **خاموشی تمیز:** کسی (اپ یا دستی) متغیر `MACHINE_STOP=1` را ست می‌کند → حداکثر تا ۱ دقیقه بعد همه ماشین‌های همان فلیت از Keep-Alive خارج می‌شوند → مرحله ۱۳ بکاپ → مرحله ۱۴ logout → job تمام.
+  - بعد از پایان، قبل از هر dispatch جدید `MACHINE_STOP` باید `0` شود (اپ این کار را انجام می‌دهد).
+  - اگر `MY_PAT` نباشد و `GITHUB_TOKEN` اجازه خواندن متغیرها را نداشته باشد، ماشین‌ها پرچم را نمی‌بینند؛ در آن حالت اپ اجرا را cancel می‌کند (بکاپ آن دور از دست می‌رود).
+- **خاموشی فوری:** `gh run cancel <run-id>` یا دکمه خاموش کردن اپ در حالت fallback.
+- **ری‌استارت با بکاپ:** `MACHINE_STOP=1` → انتظار تا پایان اجرای قبلی (بکاپ و logout) → `MACHINE_STOP=0` → dispatch جدید.
+
+---
+
+## تنظیمات 9Router و Hermes
+
+- **9Router:** همه‌چیز در `9router/data.sqlite` است و بکاپ/restore می‌شود. کمبوها (مثلاً `code` با مدل‌های رایگان `oc/...`)، مدل‌های سفارشی (`kv` → `customModels`)، کلید API (`apiKeys` → `Default Key`)، providerها. هر تغییری در داشبورد `http://<ip>:20128` بدهی، در خاموشی بعدی در بکاپ ذخیره و در ماشین بعدی برمی‌گردد.
+- **Hermes:** وضعیت در `~/.hermes` (memories, skills, cron, sessions, config.yaml, …) ذخیره و بکاپ می‌شود. `config.yaml` مدل را روی provider محلی `http://127.0.0.1:20128/v1` (مدل `code`) تنظیم کرده و کلید را از env می‌خواند (`HERMES_CUSTOM_127_0_0_1_20128_API_KEY`).
+- **پروژه:** Hermes در `/home/runner/workspace` (کلون `PROJECT_REPO`) اجرا می‌شود؛ دستور `hermes chat -q "..."` برای استفاده از CLI.
+
+---
+
+## محدودیت‌ها و نکات امنیتی
+
+- ریپوی فورک‌شده **عمومی** است ⇒ بکاپ‌ها (`machines/`, `seed/`، `~/data`) عمومی‌اند. فایل/دیتای حساس در `~/data` یا skill/حافظه‌ی Hermes نگذار. (اگر ریپوی خصوصی لازم داری باید جداگانه بسازی و محتویات را push کنی؛ دکمه فورک اپ عمومی می‌سازد.)
+- GitHub Actions برای ریپوی عمومی رایگان است؛ سقف ۶ ساعت برای هر job (اینجا ۳۳۰ دقیقه) و ۲۰ job هم‌زمان در حساب.
+- محدودیت ریپو: فایل >۱۰۰MB رد می‌شود؛ حجم ریپو بهتره <۱GB بماند (بکاپ `~/data` با سقف ۲۰۰MB و excludeها کنترل شده).
+- سکرت‌ها هرگز در ریپو نیستند؛ فقط در زمان اجرا در env و `~/.hermes/.env` رانر قرار می‌گیرند و رانر بعد از job نابود می‌شود.
+- `scrub-secrets.mjs` قبل از commit توکن‌ها را خنثی می‌کند.
+- Tailscale auth key و `MY_PAT` را محدود/کوتاه‌عمر بگیر و در صورت لو رفتن باطل کن.
+
+---
+
+## ساختار ریپو
+
+```
+.github/
+  scripts/scrub-secrets.mjs     # redact توکن‌ها قبل از commit
+  workflows/machine.yml         # ورک‌فلوی اصلی
+infra/
+  compose.yml                   # PostgreSQL, pgAdmin, MySQL, Redis
+seed/
+  hermes/                       # وضعیت اولیه Hermes
+  9router/data.sqlite           # تنظیمات اولیه 9Router
+  data/.gitkeep
+machines/                       # بکاپ هر ماشین (خودکار)
+  .gitkeep
+README.md
+```
+
+---
+
+## سفارشی‌سازی
+
+- **تعداد ماشین‌ها:** ورودی `machines` یا متغیر `MACHINE_COUNT` یا فیلد «تعداد ماشین‌ها» در اپ.
+- **نام ماشین‌ها:** ورودی `base_name` یا `MACHINE_NAME` یا فیلد «پیشوند نام ماشین‌ها».
+- **پروژه:** متغیر `PROJECT_REPO` (اپ: فیلد «ریپوی پروژه»).
+- **سرویس‌های Docker:** `infra/compose.yml` را ویرایش کن (پورت/ایمیدج/سرویس جدید). رمز از `DB_PASSWORD` (= `RUNNER_PASSWORD`) خوانده می‌شود.
+- **نرم‌افزار اضافه:** یک step در `machine.yml` اضافه کن (بعد از مرحله ۸/۹).
+- **مدت روشن بودن:** `for i in {1..300}; do sleep 60; ...` (مرحله ۱۲) و `timeout-minutes` را متناسب نگه دار (Keep-Alive باید حداقل ۵–۱۰ دقیقه کمتر از timeout باشد).
+- **زمان cron:** خط `cron: '0 */6 * * *'` (UTC).
+- **بکاپ `~/data`:** الگوهای `--exclude` و سقف `--max-size` و `204800` (KB) در مرحله ۱۳.
+- **seed:** محتوای `seed/hermes`، `seed/9router/data.sqlite`، `seed/data` را ویرایش کن تا ماشین‌های جدید از آن شروع کنند.
+
+---
+
+## عیب‌یابی
+
+| نشانه | علت / راه‌حل |
+|---|---|
+| اجرا در مرحله ۲ fail می‌شود: `RUNNER_PASSWORD secret is not set` | سکرت `RUNNER_PASSWORD` را بساز. |
+| `❌ TAILSCALE_AUTHKEY secret is not set` | سکرت `TAILSCALE_AUTHKEY` را بساز (Reusable). |
+| `Joined as 'box-1-1' instead of 'box-1'` | نود جامانده در Tailscale همان نام را گرفته؛ `TAILSCALE_API_KEY` را ست کن تا purge خودکار انجام شود، یا نود را از پنل Tailscale حذف کن. |
+| ماشین آنلاین است ولی 9Router/صفحه‌ها جواب نمی‌دهند | مراحل ۸–۱۱ (PHP، docker pull، نصب 9Router و Hermes) چند دقیقه طول می‌کشند؛ لاگ اجرا را ببین. برای دیدن سریع: `docker compose -f infra/compose.yml ps` یا `/tmp/9router.log` در SSH. |
+| 9router روی 20128 بالا نیامد | `tail -50 /tmp/9router.log` در SSH؛ معمولاً مشکل نصب npm یا پورت. |
+| گیت‌وی تلگرام نیست | `TELEGRAM_BOT_TOKEN_<index>` آن ماشین را بساز؛ در لاگ مرحله ۱۱ می‌نویسد «No Telegram bot token…». |
+| خطای `409 Conflict` تلگرام | دو ماشین با یک توکن؛ برای هر ماشین توکن جدا (`TELEGRAM_BOT_TOKEN_2`, …) و `TELEGRAM_BOT_TOKEN` بدون شماره را فقط برای ماشین ۱ نگه دار. |
+| push بکاپ رد می‌شود (`❌ PUSH FAILED`) | ریپو/شاخه محافظت دارد یا توکن دسترسی ندارد؛ `MY_PAT` با `repo`+`workflow` بده و محافظت شاخه را برای GitHub Actions باز کن. |
+| `~/data backup is XMB (>200MB cap) — SKIPPED` | پوشه را سبک‌تر کن (فایل‌های بزرگ را بیرون بگذار یا در ریپوی پروژه/خارج از `data` نگه دار). |
+| `⚠️ One of the databases did not report ready in time` | docker pull کند بوده؛ در SSH: `docker compose -f infra/compose.yml logs postgres` / `mysql`. |
+| بکاپ `~/data` برنمی‌گردد | باید از قبل `machines/<name>/data` وجود داشته باشد (خاموشی موفق قبلی) یا فایل‌ها در `seed/data` باشد. |
+| `MACHINE_STOP` اثر ندارد | `MY_PAT` نباشد؛ یا مقدارش را دستی `0` کن و دوباره امتحان کن. |
+
+---
+
+## سوالات متداول
+
+**ماشین بعد از ۵ ساعت خاموش شد، چه می‌شود؟**
+خروج از حلقه Keep-Alive ← بکاپ (`machines/<name>/`) ← Tailscale logout ← نابودی رانر. حدود ۴۵–۵۵ دقیقه بعد، cron بعدی ماشینی با همان نام و **IP جدید** با همان داده‌ها بالا می‌آورد. برای روشن شدن فوری، دستی اجرا کن (یا دکمه اپ).
+
+**چرا IP هر بار عوض می‌شود؟**
+رانر گیت‌هاب هر بار جدید است و IP تیل‌اسکیل هم جدید می‌گیرد؛ نام ماشین ثابت است و اپ IP جدید را از Tailscale پیدا می‌کند.
+
+**داده‌های Hermes و 9Router کجا نگه‌داری می‌شوند؟**
+در `machines/<name>/hermes/` و `machines/<name>/9router/data.sqlite` در همین ریپو، و برای ماشین‌های جدید از `seed/` شروع می‌شود.
+
+**آیا نرم‌افزارهای نصب‌شده دستی بکاپ می‌شوند؟**
+نه؛ هر بوت پکیج‌ها را از نو نصب می‌کند (PHP/Node/9Router/Hermes/دیتابیس‌ها). برای نگه‌داشتن فایل/برنامه‌ی خودت، آن را در `~/data` بگذار یا در ریپوی پروژه commit/push کن.
+
+**آیا دیتابیس‌های Postgres/MySQL بکاپ می‌شوند؟**
+خود دیتابیس‌ها روی دیسک موقت هستند؛ اگر می‌خواهی داده بماند، `pg_dump`/`mysqldump` را داخل `~/data` بنویس.
+
+**چطور ببینم داخل ماشین چه خبر است؟**
+`ssh runner@<ip>` (رمز `RUNNER_PASSWORD`)، یا لاگ اجرا در تب Actions گیت‌هاب.
+
+---
+
+*این README بخشی از ریپوی قالب است؛ اپ کنترل محلی در پوشه `github_server` است و README جداگانه دارد.*
