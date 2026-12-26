@@ -567,8 +567,13 @@ jobs:
             # to the workflow's own token.
             for TOK in "${MY_PAT}" "${DEFAULT_TOKEN}"; do
               [ -n "$TOK" ] || continue
-              STOPS=$(GH_TOKEN="$TOK" timeout 20 gh api "repos/${{ github.repository }}/actions/variables?per_page=100" \
+              RAW=$(GH_TOKEN="$TOK" timeout 20 gh api "repos/${{ github.repository }}/actions/variables?per_page=100" \
                 --jq '.variables[] | select((.name == "'"$STOP_VARIABLE"'" or .name == "'"$PER_MACHINE"'") and .value == "'"$RUN_ID"'") | .name' 2>/dev/null || true)
+              # IMPORTANT: never trust non-empty output blindly — on 403/404 gh prints
+              # the API error JSON to stdout, and that must NOT look like a stop
+              # request (that once shut machines down right after boot). Accept
+              # only exact variable names.
+              STOPS=$(printf '%s\n' "$RAW" | grep -E "^(${STOP_VARIABLE}|${PER_MACHINE})$" || true)
               [ -n "$STOPS" ] && break
             done
             if [ -n "$STOPS" ]; then
