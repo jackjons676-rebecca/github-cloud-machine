@@ -105,10 +105,15 @@ jobs:
           MY_PAT: ${{ secrets.MY_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
         run: |
-          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
-          GH_TOKEN="$TOKEN" timeout 20 gh api -X PATCH "repos/${{ github.repository }}/actions/variables/MANUAL_STOP" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1 \
-            || GH_TOKEN="$TOKEN" timeout 20 gh api -X POST "repos/${{ github.repository }}/actions/variables" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1 \
-            || echo "⚠️ could not clear MANUAL_STOP (MY_PAT with repo scope needed)"
+          CLEARED=0
+          for TOK in "${MY_PAT}" "${DEFAULT_TOKEN}"; do
+            [ -n "$TOK" ] || continue
+            if GH_TOKEN="$TOK" timeout 20 gh api -X PATCH "repos/${{ github.repository }}/actions/variables/MANUAL_STOP" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1 \
+              || GH_TOKEN="$TOK" timeout 20 gh api -X POST "repos/${{ github.repository }}/actions/variables" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1; then
+              CLEARED=1; break
+            fi
+          done
+          [ "$CLEARED" = "1" ] || echo "⚠️ could not clear MANUAL_STOP (MY_PAT with repo scope needed)"
 
       - name: 1. Checkout repository
         uses: actions/checkout@v6
@@ -552,13 +557,20 @@ jobs:
           MY_PAT: ${{ secrets.MY_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
         run: |
-          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
           RUN_ID="${{ github.run_id }}"
           for i in {1..300}; do
             sleep 60
             PER_MACHINE="${STOP_VARIABLE}_${MACHINE_INDEX}"
-            STOPS=$(GH_TOKEN="$TOKEN" timeout 20 gh api "repos/${{ github.repository }}/actions/variables?per_page=100" \
-              --jq '.variables[] | select((.name == "'"$STOP_VARIABLE"'" or .name == "'"$PER_MACHINE"'") and .value == "'"$RUN_ID"'") | .name' 2>/dev/null || true)
+            STOPS=""
+            # Try MY_PAT first (must belong to the repo owner); if it cannot read
+            # the repo's variables (e.g. it belongs to another account), fall back
+            # to the workflow's own token.
+            for TOK in "${MY_PAT}" "${DEFAULT_TOKEN}"; do
+              [ -n "$TOK" ] || continue
+              STOPS=$(GH_TOKEN="$TOK" timeout 20 gh api "repos/${{ github.repository }}/actions/variables?per_page=100" \
+                --jq '.variables[] | select((.name == "'"$STOP_VARIABLE"'" or .name == "'"$PER_MACHINE"'") and .value == "'"$RUN_ID"'") | .name' 2>/dev/null || true)
+              [ -n "$STOPS" ] && break
+            done
             if [ -n "$STOPS" ]; then
               echo "🛑 Stop requested via $STOPS=$RUN_ID — leaving keep-alive so step 13 can back up."
               break
@@ -658,10 +670,18 @@ jobs:
             for attempt in 1 2 3 4 5 6; do
               git pull --rebase origin "$BRANCH" >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1 || true; }
               if git push origin "$BRANCH"; then OK=1; break; fi
+              # A rejected push usually means MY_PAT belongs to another account
+              # that cannot write to this repo. The workflow's own GITHUB_TOKEN
+              # has contents:write here — switch to it and keep retrying.
+              if [ "$attempt" = "1" ] && [ -n "${MY_PAT:-}" ] && [ "$MY_PAT" != "$DEFAULT_TOKEN" ]; then
+                echo "↩ push rejected with MY_PAT — falling back to GITHUB_TOKEN (MY_PAT must belong to ${GITHUB_REPOSITORY%%/*} with repo+workflow scope)"
+                git remote set-url origin "https://x-access-token:${DEFAULT_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+              fi
               sleep $((attempt * 5 + RANDOM % 5))
             done
             if [ "$OK" != "1" ]; then
               echo "❌ PUSH FAILED — these backups exist ONLY on this runner and will be lost"
+              echo "   Hint: MY_PAT should be a PAT of the repo owner (${GITHUB_REPOSITORY%%/*}) with 'repo' + 'workflow' scopes, or remove MY_PAT so GITHUB_TOKEN is used."
               exit 1
             fi
             echo "✅ Synced $MACHINE_NAME state to $BRANCH"
