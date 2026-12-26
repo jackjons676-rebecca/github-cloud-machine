@@ -99,7 +99,9 @@ Fork این ریپو  ──►  Actions → machine (cron هر ۶ ساعت / د
 | `MACHINE_COUNT` | `1` | تعداد ماشین‌ها (۱ تا ۱۰) در اجراهای زمان‌بندی‌شده و دستی (اگر در dispatch ورودی ندهی). |
 | `MACHINE_NAME` | `box` | پیشوند نام ماشین‌ها؛ ماشین‌ها `<prefix>-1`، `<prefix>-2`، … می‌شوند. |
 | `PROJECT_REPO` | خالی | ریپوی پروژه‌ای که همه ماشین‌ها باید کلون کنند. فرمت `owner/repo` یا `https://github.com/owner/repo(.git)`. در بوت به `/home/runner/workspace` کلون می‌شود و Hermes همان‌جا کار می‌کند. |
-| `MACHINE_STOP` | `0` | پرچم داخلی خاموشی تمیز. توسط اپ/شما روی `1` ست می‌شود → ماشین‌ها از Keep-Alive خارج می‌شوند تا بکاپ و logout اجرا شود. قبل از dispatch بعدی باید `0` شود (اپ خودش انجام می‌دهد). |
+| `MANUAL_STOP` | خالی | اگر `1` باشد، اجراهای **زمان‌بندی‌شده (schedule)** ماشین نمی‌سازند تا وقتی کاربر دستی Start کند (اجرای دستی/workflow_dispatch همیشه کار می‌کند و پرچم را صفر می‌کند). اپ هنگام «خاموش کردن» این را `1` و هنگام «روشن کردن» `0` می‌کند. |
+| `MACHINE_STOP` | — | پرچم خاموشی کل فلیت: مقدارش **id اجرای هدف** است (`${{ github.run_id }}`). وقتی با اجرای فعلی برابر باشد همه ماشین‌ها از Keep-Alive خارج می‌شوند. مقدار قدیمیِ جامانده روی اجرای بعدی اثری ندارد. |
+| `MACHINE_STOP_<n>` | — | پرچم خاموشی فقط ماشین شماره n (مثلاً `MACHINE_STOP_2`) با همان منطق id اجرا. |
 
 ---
 
@@ -178,11 +180,12 @@ t≈+300m    خروج از حلقه → بکاپ (۱–۳ دقیقه) → Tailsc
 فایل: `.github/workflows/machine.yml`
 
 ### job `prepare`
-ورودی‌های dispatch و متغیرهای `MACHINE_COUNT`/`MACHINE_NAME` را می‌خواند؛ تعداد را به بازه ۱–۱۰ محدود و نام پایه را پاک‌سازی (حروف کوچک، `a-z0-9-`) می‌کند؛ خروجی: `matrix = {index: [1..N]}`, `base`, `count`.
+ورودی‌های dispatch و متغیرهای `MACHINE_COUNT`/`MACHINE_NAME` را می‌خواند؛ تعداد را به بازه ۱–۱۰ محدود و نام پایه را پاک‌سازی (حروف کوچک، `a-z0-9-`) می‌کند؛ خروجی: `matrix = {index: [1..N]}`, `base`, `count`, `skip`. اگر رویداد `schedule` باشد و `MANUAL_STOP=1`، `skip=1` می‌شود و job ماشین‌ها اجرا نمی‌شود (ماشینی ساخته نمی‌شود).
 
 ### job `machine` (matrix، حداکثر ۱۰ موازی)
 متغیرهای محیطی: `MACHINE_NAME = <base>-<index>`, `MACHINE_INDEX`, `STOP_VARIABLE=MACHINE_STOP`, `PROJECT_REPO=vars.PROJECT_REPO`.
 
+0. **Manual start clears the MANUAL_STOP flag** — فقط برای اجراهای غیر schedule: `MANUAL_STOP` را صفر می‌کند تا cron بعدی دوباره فعال شود.
 1. **Checkout repository** — ریپوی ماشین (همین ریپو).
 2. **Setup OpenSSH Server & set runner password** — نصب `openssh-server` و `rsync`؛ ست کردن رمز `runner` از `RUNNER_PASSWORD`؛ فعال کردن `PasswordAuthentication`؛ ری‌استارت ssh. اگر `RUNNER_PASSWORD` نباشد، fail فوری.
 3. **Setup npm, PATH and environment variables persistently** — npm prefix `~/.npm-global`، اضافه به `PATH`، نوشتن `GH_TOKEN` (از `MY_PAT` یا `GITHUB_TOKEN`)، `INITIAL_PASSWORD` و `DB_PASSWORD` در `.bashrc`/`.profile`/`/etc/environment`.
@@ -196,11 +199,25 @@ t≈+300m    خروج از حلقه → بکاپ (۱–۳ دقیقه) → Tailsc
 10. **Install 9router** — `npm i -g wreq-js 9router`، symlink در `/usr/local/bin`، بازیابی `~/.9router/db/data.sqlite` از `machines/<name>/9router/data.sqlite` وگرنه `seed/9router/data.sqlite`، اجرای `9router --tray --skip-update -p 20128` در پس‌زمینه و بررسی جواب HTTP.
 11. **Install Hermes Agent** — نصب از `hermes-agent.nousresearch.com/install.sh`؛ بازیابی وضعیت از `machines/<name>/hermes` وگرنه `seed/hermes` (پوشه‌های `memories skills cron hooks platforms sessions kanban` + فایل‌های `SOUL.md config.yaml kanban.db state.db channel_directory.json gateway_state.json .skills_prompt_snapshot.json`)؛ ساخت `~/.hermes/.env` از سکرت‌ها؛ نصب MCPهای `context7` و `github`؛ اگر توکن تلگرام آن ماشین موجود بود، `hermes gateway run --replace` در پس‌زمینه و ارسال پیام seed (`seed/hermes/seed-message.txt`) با `hermes chat -q` و `hermes send --to telegram`.
     - انتخاب توکن: برای `MACHINE_INDEX=1` → `TELEGRAM_BOT_TOKEN_1` یا `TELEGRAM_BOT_TOKEN`؛ برای بقیه → فقط `TELEGRAM_BOT_TOKEN_<index>`.
-12. **Server Keep-Alive (300m)** — ۳۰۰ بار `sleep 60`؛ هر دقیقه متغیر `MACHINE_STOP` را می‌خواند؛ اگر `1` بود حلقه را می‌شکند (خودش صفر نمی‌کند تا همه ماشین‌های فلیت ببینند).
-13. **Sync back to repo** (`if: always()`) — بکاپ Hermes (کپی تمیز)، دیتابیس 9Router، پوشه `~/data` (با exclude/سقف)، redact توکن‌ها، commit و push با retry (۶ بار، backoff + jitter برای چند ماشین هم‌زمان)؛ اگر push نشد، fail با پیام واضح.
+11b. **Run the project (Laravel)** — اگر در `/home/runner/workspace` فایل `artisan` باشد: `.env` از `.env.example.mysql`/`.env.example` با override دیتابیس/ردیس به سرویس‌های داخلی، `composer install`، `npm install && npm run build`، `APP_KEY` پایدار در `~/data/.laravel_app_key`، بازیابی `machines/<name>/db/mysql-app.sql.gz` (یا seed) و `migrate --force` یا در نبود dump `migrate --seed --force`، سپس `php artisan serve --host=0.0.0.0 --port=8000` در پس‌زمینه.
+12. **Server Keep-Alive (300m)** — ۳۰۰ بار `sleep 60`؛ هر دقیقه لیست متغیرها را می‌خواند و اگر `MACHINE_STOP` یا `MACHINE_STOP_<index>` برابر `github.run_id` همین اجرا بود حلقه را می‌شکند (مقدارهای اجرای قبلی نادیده گرفته می‌شوند؛ نیازی به پاک‌سازی نیست).
+13. **Sync back to repo** (`if: always()`) — بکاپ Hermes (کپی تمیز)، دیتابیس 9Router، پوشه `~/data` (با exclude/سقف)، **dump دیتابیس MySQL پروژه** (`machines/<name>/db/mysql-app.sql.gz`)، redact توکن‌ها، commit و push با retry (۶ بار، backoff + jitter برای چند ماشین هم‌زمان)؛ اگر push نشد، fail با پیام واضح.
 14. **Tailscale Logout** (`if: always()`) — آزاد کردن نام ماشین برای اجرای بعدی.
 
 ---
+
+### پروژه Laravel (اجرای خودکار روی پورت ۸۰۰۰)
+
+اگر `PROJECT_REPO` یک پروژه Laravel باشد (فایل `artisan` در ریشه داشته باشد)، ورک‌فلو در هر بوت (مرحله 11b) به‌صورت خودکار این کارها را انجام می‌دهد — نیاز به تنظیم دستی در Laravel نیست:
+
+1. `.env` را از `.env.example.mysql` (یا `.env.example`) می‌سازد و مقادیر دیتابیس/ردیس را به سرویس‌های داخلی ماشین override می‌کند: `DB_HOST=127.0.0.1`، `DB_PORT=3306`، `DB_DATABASE=app`، `DB_USERNAME=app`، `DB_PASSWORD=RUNNER_PASSWORD`، `REDIS_HOST=127.0.0.1`، `REDIS_PASSWORD=` (خالی).
+2. `composer install`، سپس اگر `package.json` بود `npm install` و `npm run build`.
+3. `APP_KEY` را از `~/data/.laravel_app_key` برمی‌دارد (بار اول می‌سازد) تا بین بوت‌ها ثابت بماند.
+4. دیتابیس: اگر `machines/<name>/db/mysql-app.sql.gz` (یا `seed/db/mysql-app.sql.gz`) موجود و سالم باشد restore می‌کند و `migrate --force` می‌زند؛ وگرنه `migrate --seed --force` (اولین بوت).
+5. `php artisan serve --host=0.0.0.0 --port=8000` را در پس‌زمینه اجرا می‌کند.
+
+دسترسی: `http://<tailscale-ip>:8000` یا با MagicDNS (`http://<name>:8000` مثل `http://box-1:8000`). لاگ: `/tmp/laravel.log`.
+داده‌های دیتابیس در خاموشی با `mysqldump` در `machines/<name>/db/mysql-app.sql.gz` ذخیره و بوت بعدی restore می‌شود. ⚠️ این فایل هم مثل بقیه بکاپ‌ها در ریپوی (عمومی) فورک ذخیره می‌شود.
 
 ## بکاپ و بازیابی
 
@@ -214,6 +231,7 @@ machines/<name>/             # بکاپ هر ماشین (پس از اولین خ
   hermes/
   9router/data.sqlite
   data/
+  db/mysql-app.sql.gz        # dump دیتابیس MySQL (اگر پروژه Laravel باشد)
 ```
 
 - **بوت:** `machines/<name>/...` اگر موجود باشد → وگرنه `seed/...`.
@@ -236,11 +254,12 @@ machines/<name>/             # بکاپ هر ماشین (پس از اولین خ
 
 ## خاموشی تمیز و ری‌استارت
 
-- **خاموشی تمیز:** کسی (اپ یا دستی) متغیر `MACHINE_STOP=1` را ست می‌کند → حداکثر تا ۱ دقیقه بعد همه ماشین‌های همان فلیت از Keep-Alive خارج می‌شوند → مرحله ۱۳ بکاپ → مرحله ۱۴ logout → job تمام.
-  - بعد از پایان، قبل از هر dispatch جدید `MACHINE_STOP` باید `0` شود (اپ این کار را انجام می‌دهد).
+- **خاموشی تمیز (کل فلیت):** متغیر `MACHINE_STOP` = **id اجرای فعلی** ست می‌شود (اپ این کار را با دکمه «خاموش کردن» انجام می‌دهد) → حداکثر تا ۱ دقیقه بعد همه ماشین‌های همان فلیت از Keep-Alive خارج می‌شوند → مرحله ۱۳ بکاپ → مرحله ۱۴ logout → job تمام. پرچم‌های قدیمی (id اجرای قبلی) روی اجرای جدید بی‌اثرند.
+- **خاموشی تمیز (تک ماشین):** متغیر `MACHINE_STOP_<n>` = id اجرای فعلی → فقط ماشین شماره n خارج می‌شود؛ بقیه روشن می‌مانند. اپ روی هر کارت ماشین دکمه «خاموش کردن» دارد.
+  - اپ هنگام «خاموش کردن» `MANUAL_STOP=1` هم ست می‌کند تا اجرای زمان‌بندی‌شده بعدی ماشین نسازد؛ «روشن کردن» (یا هر اجرای دستی) آن را صفر می‌کند.
   - اگر `MY_PAT` نباشد و `GITHUB_TOKEN` اجازه خواندن متغیرها را نداشته باشد، ماشین‌ها پرچم را نمی‌بینند؛ در آن حالت اپ اجرا را cancel می‌کند (بکاپ آن دور از دست می‌رود).
 - **خاموشی فوری:** `gh run cancel <run-id>` یا دکمه خاموش کردن اپ در حالت fallback.
-- **ری‌استارت با بکاپ:** `MACHINE_STOP=1` → انتظار تا پایان اجرای قبلی (بکاپ و logout) → `MACHINE_STOP=0` → dispatch جدید.
+- **ری‌استارت با بکاپ:** `MACHINE_STOP=<run-id>` → انتظار تا پایان اجرای قبلی (بکاپ و logout) → `MANUAL_STOP=0` → dispatch جدید.
 
 ---
 

@@ -8,7 +8,9 @@ name: machine
 # clones the PROJECT_REPO variable into /home/runner/workspace, keeps the machine
 # alive for ~5 hours, then backs state up to `machines/<name>/` and logs out of
 # Tailscale before the runner is destroyed. The 6h cron starts a fresh fleet
-# with the backed-up state.
+# with the backed-up state. Stop flags (MACHINE_STOP / MACHINE_STOP_<n>) hold
+# the target run id; MANUAL_STOP=1 makes scheduled runs skip until a manual start.
+# A Laravel project (artisan in the workspace) is booted on :8000 with DB dump/restore.
 #
 # Fork this repo, set the secrets listed in README.md, then either wait for the
 # cron or trigger it manually (workflow_dispatch with `machines` / `base_name`).
@@ -45,6 +47,7 @@ jobs:
       matrix: ${{ steps.calc.outputs.matrix }}
       base: ${{ steps.calc.outputs.base }}
       count: ${{ steps.calc.outputs.count }}
+      skip: ${{ steps.calc.outputs.skip }}
     steps:
       - id: calc
         env:
@@ -52,6 +55,8 @@ jobs:
           IN_BASE: ${{ inputs.base_name }}
           VAR_COUNT: ${{ vars.MACHINE_COUNT }}
           VAR_BASE: ${{ vars.MACHINE_NAME }}
+          EVENT: ${{ github.event_name }}
+          MANUAL_STOP: ${{ vars.MANUAL_STOP }}
         run: |
           set -euo pipefail
           COUNT="${IN_COUNT:-${VAR_COUNT:-1}}"
@@ -65,10 +70,20 @@ jobs:
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          # Manual stop in the app sets MANUAL_STOP=1: scheduled (cron) runs then
+          # skip booting machines until the user starts again.
+          SKIP=0
+          if [ "$EVENT" = "schedule" ] && [ "$MANUAL_STOP" = "1" ]; then
+            SKIP=1
+            echo "MANUAL_STOP=1 — scheduled run skipped; press Start in the app (or run the workflow manually) to boot machines."
+          fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          if [ "$SKIP" = "1" ]; then exit 0; fi
           echo "Starting $COUNT machine(s): $BASE-1 .. $BASE-$COUNT"
 
   machine:
     needs: prepare
+    if: ${{ needs.prepare.outputs.skip != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -82,6 +97,19 @@ jobs:
       STOP_VARIABLE: MACHINE_STOP
       PROJECT_REPO: ${{ vars.PROJECT_REPO }}
     steps:
+      - name: 0. Manual start clears the MANUAL_STOP flag
+        # A manual run (workflow_dispatch / app Start) always boots machines and
+        # re-enables the cron for later.
+        if: github.event_name != 'schedule'
+        env:
+          MY_PAT: ${{ secrets.MY_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          GH_TOKEN="$TOKEN" timeout 20 gh api -X PATCH "repos/${{ github.repository }}/actions/variables/MANUAL_STOP" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1 \
+            || GH_TOKEN="$TOKEN" timeout 20 gh api -X POST "repos/${{ github.repository }}/actions/variables" -f name=MANUAL_STOP -f value=0 >/dev/null 2>&1 \
+            || echo "⚠️ could not clear MANUAL_STOP (MY_PAT with repo scope needed)"
+
       - name: 1. Checkout repository
         uses: actions/checkout@v6
         with:
@@ -96,7 +124,7 @@ jobs:
             echo "❌ RUNNER_PASSWORD secret is not set"; exit 1
           fi
           sudo apt-get update -qq
-          sudo apt-get install -y -qq openssh-server rsync
+          sudo apt-get install -y -qq openssh-server rsync default-mysql-client
           echo "runner:$RUNNER_PASSWORD" | sudo chpasswd
           sudo sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
           sudo sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
@@ -427,24 +455,115 @@ jobs:
             fi
           fi
 
+      - name: "11b. Run the project (Laravel - .env, composer, build, DB, serve on :8000)"
+        # Generic: runs only when the project in /home/runner/workspace is a
+        # Laravel app (has artisan). Non-Laravel projects are left untouched.
+        if: ${{ vars.PROJECT_REPO != '' }}
+        env:
+          DB_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+        run: |
+          set -uo pipefail
+          WS=/home/runner/workspace
+          if [ ! -f "$WS/artisan" ]; then
+            echo "ℹ️ No artisan in workspace — skipping Laravel run"
+            exit 0
+          fi
+          cd "$WS"
+          TS_IP=$(sudo tailscale ip -4 | head -1)
+          export COMPOSER_NO_INTERACTION=1
+
+          # .env from the project's example (rebuilt each boot; values below win)
+          if [ ! -f .env ]; then
+            if [ -f .env.example.mysql ]; then cp .env.example.mysql .env
+            elif [ -f .env.example ]; then cp .env.example .env
+            else touch .env; fi
+          fi
+          set_env() {
+            key="$1"; val="$2"
+            if grep -q "^${key}=" .env; then sed -i "s#^${key}=.*#${key}=${val}#" .env; else echo "${key}=${val}" >> .env; fi
+          }
+          set_env APP_ENV local
+          set_env APP_DEBUG true
+          set_env APP_URL "http://${TS_IP}:8000"
+          set_env DB_CONNECTION mysql
+          set_env DB_HOST 127.0.0.1
+          set_env DB_PORT 3306
+          set_env DB_DATABASE app
+          set_env DB_USERNAME app
+          set_env DB_PASSWORD "$DB_PASSWORD"
+          set_env REDIS_HOST 127.0.0.1
+          set_env REDIS_PORT 6379
+          set_env REDIS_PASSWORD ""
+          set_env REDIS_CLIENT phpredis
+          set_env SESSION_DRIVER database
+          set_env CACHE_STORE database
+          set_env QUEUE_CONNECTION database
+
+          composer install --no-progress 2>&1 | tail -5
+          if [ -f package.json ]; then
+            npm install --no-audit --no-fund 2>&1 | tail -3
+            npm run build 2>&1 | tail -6 || echo "⚠️ npm run build failed — continuing"
+          fi
+
+          # APP_KEY: keep it stable across boots via ~/data/.laravel_app_key
+          KEYFILE=/home/runner/data/.laravel_app_key
+          if [ -s "$KEYFILE" ]; then
+            set_env APP_KEY "$(cat "$KEYFILE")"
+          else
+            php artisan key:generate --force >/dev/null 2>&1 || true
+            grep '^APP_KEY=' .env | cut -d= -f2- > "$KEYFILE" 2>/dev/null || true
+          fi
+          php artisan storage:link >/dev/null 2>&1 || true
+
+          # Database: restore the dump from this machine's backup (or seed),
+          # otherwise migrate + seed fresh. Then apply any new migrations.
+          DUMP="machines/$MACHINE_NAME/db/mysql-app.sql.gz"
+          [ -f "$DUMP" ] || DUMP="seed/db/mysql-app.sql.gz"
+          if [ -f "$DUMP" ] && gzip -t "$DUMP" 2>/dev/null; then
+            echo "Restoring MySQL dump from $DUMP"
+            if gunzip -c "$DUMP" | mysql --protocol=TCP -h127.0.0.1 -uapp -p"$DB_PASSWORD" app 2>/dev/null; then
+              echo "✅ MySQL dump restored"
+              php artisan migrate --force 2>&1 | tail -5 || true
+            else
+              echo "⚠️ dump restore failed — falling back to migrate --seed"
+              php artisan migrate:fresh --seed --force 2>&1 | tail -6 || true
+            fi
+          else
+            echo "No DB dump yet — migrate + seed"
+            php artisan migrate --seed --force 2>&1 | tail -8 || php artisan migrate:fresh --seed --force 2>&1 | tail -8 || true
+          fi
+          php artisan optimize:clear >/dev/null 2>&1 || true
+
+          nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/laravel.log 2>&1 &
+          sleep 3
+          if curl -fsS -o /dev/null http://127.0.0.1:8000; then
+            echo "✅ Laravel is live on http://$TS_IP:8000"
+          else
+            echo "⚠️ Laravel did not come up — check /tmp/laravel.log"
+            tail -20 /tmp/laravel.log || true
+          fi
+
       - name: 12. Server Keep-Alive (300m)
-        # Polls the MACHINE_STOP repo variable once a minute. When the app sets
-        # it to 1, every machine leaves this loop so step 13 (backup) and step 14
-        # (Tailscale logout) run before the runner is destroyed. The flag is
-        # reset by the app before the next dispatch — never here, so all
-        # machines in the fleet see it.
+        # Polls repo variables once a minute for a stop request that targets this
+        # run: `MACHINE_STOP` (whole fleet) or `MACHINE_STOP_<index>` (single
+        # machine), both holding this run's id. Values from older runs are
+        # ignored automatically, and no cleanup is needed before the next run.
         env:
           MY_PAT: ${{ secrets.MY_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
         run: |
           TOKEN="${MY_PAT:-$DEFAULT_TOKEN}"
+          RUN_ID="${{ github.run_id }}"
           for i in {1..300}; do
             sleep 60
-            if GH_TOKEN="$TOKEN" timeout 20 gh api "repos/${{ github.repository }}/actions/variables/$STOP_VARIABLE" --jq .value 2>/dev/null | grep -qx '1'; then
-              echo "🛑 Stop requested via $STOP_VARIABLE=1 — leaving keep-alive so step 13 can back up."
+            PER_MACHINE="${STOP_VARIABLE}_${MACHINE_INDEX}"
+            STOPS=$(GH_TOKEN="$TOKEN" timeout 20 gh api "repos/${{ github.repository }}/actions/variables?per_page=100" \
+              --jq '.variables[] | select((.name == "'"$STOP_VARIABLE"'" or .name == "'"$PER_MACHINE"'") and .value == "'"$RUN_ID"'") | .name' 2>/dev/null || true)
+            if [ -n "$STOPS" ]; then
+              echo "🛑 Stop requested via $STOPS=$RUN_ID — leaving keep-alive so step 13 can back up."
               break
             fi
-            echo "[$i/300] $MACHINE_NAME is active (SSH, 9Router :20128, pgAdmin :5050, Postgres :5432, MySQL :3306, Redis :6379)..."
+            echo "[$i/300] $MACHINE_NAME is active (SSH, 9Router :20128, pgAdmin :5050, Postgres :5432, MySQL :3306, Redis :6379${PROJECT_REPO:+, Laravel :8000})..."
           done
 
       - name: 13. Sync hermes state, 9router data & ~/data back to repo
@@ -452,6 +571,7 @@ jobs:
         env:
           MY_PAT: ${{ secrets.MY_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
+          DB_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
         run: |
           set -uo pipefail
           cd "$GITHUB_WORKSPACE"
@@ -502,6 +622,21 @@ jobs:
             rm -rf "$TMP_DATA"
           else
             echo "ℹ️ ~/data is empty — nothing to back up"
+          fi
+
+          # 3b. MySQL dump for a Laravel project (restored by step 11b)
+          if [ -f /home/runner/workspace/artisan ]; then
+            mkdir -p "$DEST/db"
+            if mysqldump --protocol=TCP -h127.0.0.1 -uapp -p"$DB_PASSWORD" --no-tablespaces --single-transaction --skip-lock-tables app 2>/dev/null | gzip > "$DEST/db/mysql-app.sql.gz.tmp"; then
+              if gzip -t "$DEST/db/mysql-app.sql.gz.tmp" 2>/dev/null; then
+                mv "$DEST/db/mysql-app.sql.gz.tmp" "$DEST/db/mysql-app.sql.gz"
+                echo "✅ MySQL dump saved ($(stat -c %s "$DEST/db/mysql-app.sql.gz") bytes)"
+              else
+                rm -f "$DEST/db/mysql-app.sql.gz.tmp"; echo "⚠️ MySQL dump invalid — skipped"
+              fi
+            else
+              rm -f "$DEST/db/mysql-app.sql.gz.tmp"; echo "⚠️ mysqldump failed — no DB backup this round"
+            fi
           fi
 
           # 4. Redact token-shaped strings before they can reach this repo
