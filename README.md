@@ -334,6 +334,17 @@ README.md
 
 ---
 
+## تغییرات اخیر (Changelog)
+
+- **`MANUAL_STOP`:** خاموشی دستی از اپ این پرچم را `1` می‌کند؛ اجراهای `schedule` تا Start دستی ماشین نمی‌سازند (اجرای دستی/workflow_dispatch پرچم را صفر می‌کند).
+- **پرچم‌های خاموشی run-id محور:** `MACHINE_STOP` (کل فلیت) و `MACHINE_STOP_<n>` (تک‌ماشین) مقدارشان id اجرای هدف است (`github.run_id`)؛ مقدار قدیمی روی اجرای بعدی بی‌اثر است. اپ دکمه «خاموش کردن» تکی روی هر کارت ماشین دارد.
+- **اجرای خودکار Laravel (مرحله 11b):** اگر پروژه `artisan` داشته باشد: `.env` از مثال + override دیتابیس/ردیس، `composer install`، `npm install && npm run build`، `APP_KEY` پایدار در `~/data/.laravel_app_key`، restore dump یا `migrate --seed`، `php artisan serve` روی `:8000`. بکاپ `mysqldump` در `machines/<name>/db/mysql-app.sql.gz`.
+- **Fallback توکن بکاپ:** اگر push با `MY_PAT` رد شود (مثلاً `MY_PAT` مال حساب دیگری است)، خودکار به `GITHUB_TOKEN` (`contents: write`) سوییچ می‌شود؛ چک `MACHINE_STOP` هم اول `MY_PAT` و بعد `GITHUB_TOKEN` را امتحان می‌کند (مرحله 0 و 12).
+- **مقاوم‌سازی:** مراحل اختیاری (7, 8, 9, 10, 11) `continue-on-error`؛ چک `MACHINE_STOP` با `timeout 20`؛ مراحل بکاپ/خروج `if: always()`؛ push با retry + `pull --rebase`.
+- **مستندات:** بخش‌های سکرت‌ها/متغیرها/پروژه Laravel/عیب‌یابی/Changelog به‌روز شد.
+
+---
+
 ## سوالات متداول
 
 **ماشین بعد از ۵ ساعت خاموش شد، چه می‌شود؟**
