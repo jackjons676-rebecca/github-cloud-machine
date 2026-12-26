@@ -80,7 +80,7 @@ Fork این ریپو  ──►  Actions → machine (cron هر ۶ ساعت / د
 | `TELEGRAM_ALLOWED_USERS` | برای Hermes | **آی‌دی عددی تلگرام** شما (از ربات `@userinfobot`). چند نفر: با کاما جدا کن. همین مقدار `TELEGRAM_HOME_CHANNEL` هم می‌شود. |
 | `TELEGRAM_BOT_TOKEN_1` … `TELEGRAM_BOT_TOKEN_N` | برای Hermes | توکن ربات تلگرام از `@BotFather` برای ماشین شماره ۱، ۲، … . **هر ماشین ربات جدا لازم دارد** (یک توکن نمی‌تواند هم‌زمان توسط دو ماشین poll شود → تلگرام 409 Conflict می‌دهد). |
 | `TELEGRAM_BOT_TOKEN` | تک‌ماشینی | جایگزین `TELEGRAM_BOT_TOKEN_1`؛ **فقط برای ماشین ۱** استفاده می‌شود تا ماشین‌های دیگر با آن تداخل نکنند. |
-| `MY_PAT` | توصیه‌شده | Personal Access Token با دسترسی `repo` + `workflow` (classic). برای push بکاپ‌ها، خواندن متغیر `MACHINE_STOP` (خاموشی تمیز)، کلون پروژه خصوصی و GitHub MCP در Hermes. اگر نباشد از `GITHUB_TOKEN` استفاده می‌شود (push کار می‌کند ولی خاموشی تمیز ممکن است به cancel تبدیل شود). |
+| `MY_PAT` | توصیه‌شده | Personal Access Token با دسترسی `repo` + `workflow` (classic) **از حسابی که مالک همین ریپوی فورک‌شده است** (یا دسترسی write دارد). برای push بکاپ‌ها، خواندن متغیر `MACHINE_STOP` (خاموشی تمیز)، کلون پروژه خصوصی و GitHub MCP در Hermes. اگر نباشد — یا متعلق به حساب دیگری باشد که فقط `pull` دارد — workflow برای push/خواندن پرچم‌ها خودکار به `GITHUB_TOKEN` برمی‌گردد (push کار می‌کند ولی خاموشی تمیز ممکن است به cancel تبدیل شود). |
 | `TAILSCALE_API_KEY` | اختیاری | API key از **Tailscale → Settings → API keys**. برای پاک کردن نودهای جامانده با نام تکراری (`<name>` یا `<name>-<عدد>`). |
 
 نکته‌ها:
@@ -201,7 +201,7 @@ t≈+300m    خروج از حلقه → بکاپ (۱–۳ دقیقه) → Tailsc
     - انتخاب توکن: برای `MACHINE_INDEX=1` → `TELEGRAM_BOT_TOKEN_1` یا `TELEGRAM_BOT_TOKEN`؛ برای بقیه → فقط `TELEGRAM_BOT_TOKEN_<index>`.
 11b. **Run the project (Laravel)** — اگر در `/home/runner/workspace` فایل `artisan` باشد: `.env` از `.env.example.mysql`/`.env.example` با override دیتابیس/ردیس به سرویس‌های داخلی، `composer install`، `npm install && npm run build`، `APP_KEY` پایدار در `~/data/.laravel_app_key`، بازیابی `machines/<name>/db/mysql-app.sql.gz` (یا seed) و `migrate --force` یا در نبود dump `migrate --seed --force`، سپس `php artisan serve --host=0.0.0.0 --port=8000` در پس‌زمینه.
 12. **Server Keep-Alive (300m)** — ۳۰۰ بار `sleep 60`؛ هر دقیقه لیست متغیرها را می‌خواند و اگر `MACHINE_STOP` یا `MACHINE_STOP_<index>` برابر `github.run_id` همین اجرا بود حلقه را می‌شکند (مقدارهای اجرای قبلی نادیده گرفته می‌شوند؛ نیازی به پاک‌سازی نیست).
-13. **Sync back to repo** (`if: always()`) — بکاپ Hermes (کپی تمیز)، دیتابیس 9Router، پوشه `~/data` (با exclude/سقف)، **dump دیتابیس MySQL پروژه** (`machines/<name>/db/mysql-app.sql.gz`)، redact توکن‌ها، commit و push با retry (۶ بار، backoff + jitter برای چند ماشین هم‌زمان)؛ اگر push نشد، fail با پیام واضح.
+13. **Sync back to repo** (`if: always()`) — بکاپ Hermes (کپی تمیز)، دیتابیس 9Router، پوشه `~/data` (با exclude/سقف)، **dump دیتابیس MySQL پروژه** (`machines/<name>/db/mysql-app.sql.gz`)، redact توکن‌ها، commit و push با retry (۶ بار، backoff + jitter برای چند ماشین هم‌زمان)؛ اگر push با `MY_PAT` رد شد (مثلاً `MY_PAT` مال حساب دیگری است که فقط pull دارد)، خودکار روی `GITHUB_TOKEN` (که `contents: write` دارد) سوییچ می‌کند و دوباره تلاش می‌کند؛ اگر باز هم نشد، fail با پیام و hint واضح. در مرحله ۱۲ چک `MACHINE_STOP` هم اول با `MY_PAT` و در صورت نبود دسترسی با `GITHUB_TOKEN` انجام می‌شود.
 14. **Tailscale Logout** (`if: always()`) — آزاد کردن نام ماشین برای اجرای بعدی.
 
 ---
@@ -326,7 +326,7 @@ README.md
 | 9router روی 20128 بالا نیامد | `tail -50 /tmp/9router.log` در SSH؛ معمولاً مشکل نصب npm یا پورت. |
 | گیت‌وی تلگرام نیست | `TELEGRAM_BOT_TOKEN_<index>` آن ماشین را بساز؛ در لاگ مرحله ۱۱ می‌نویسد «No Telegram bot token…». |
 | خطای `409 Conflict` تلگرام | دو ماشین با یک توکن؛ برای هر ماشین توکن جدا (`TELEGRAM_BOT_TOKEN_2`, …) و `TELEGRAM_BOT_TOKEN` بدون شماره را فقط برای ماشین ۱ نگه دار. |
-| push بکاپ رد می‌شود (`❌ PUSH FAILED`) | ریپو/شاخه محافظت دارد یا توکن دسترسی ندارد؛ `MY_PAT` با `repo`+`workflow` بده و محافظت شاخه را برای GitHub Actions باز کن. |
+| خطا در مرحله «Sync hermes state…» / `permission denied` / `❌ PUSH FAILED` | ریپوی فورک مال حساب دیگری است ولی `MY_PAT` متعلق به حسابی است که فقط `pull` دارد (مثلاً فورک مال account B و MY_PAT مال account A). از نسخه `a0c310d` به بعد workflow خودکار روی `GITHUB_TOKEN` سوییچ می‌کند و push باید موفق شود. برای اینکه خاموشی تمیز/GitHub MCP هم درست کار کند، `MY_PAT` را از حساب **مالک فورک** بساز (`repo`+`workflow`) یا `MY_PAT` را حذف کن. همچنین محافظت شاخه (branch protection) نباید push ربات را ببندد. |
 | `~/data backup is XMB (>200MB cap) — SKIPPED` | پوشه را سبک‌تر کن (فایل‌های بزرگ را بیرون بگذار یا در ریپوی پروژه/خارج از `data` نگه دار). |
 | `⚠️ One of the databases did not report ready in time` | docker pull کند بوده؛ در SSH: `docker compose -f infra/compose.yml logs postgres` / `mysql`. |
 | بکاپ `~/data` برنمی‌گردد | باید از قبل `machines/<name>/data` وجود داشته باشد (خاموشی موفق قبلی) یا فایل‌ها در `seed/data` باشد. |
