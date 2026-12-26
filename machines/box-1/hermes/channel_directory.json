@@ -1,4 +1,13 @@
 {
-  "updated_at": "2026-12-26T01:32:25.471548",
-  "platforms": {}
+  "updated_at": "2026-12-26T06:48:26.714449",
+  "platforms": {
+    "telegram": [
+      {
+        "id": "6736779443",
+        "name": "Sadegh Biglar",
+        "type": "dm",
+        "thread_id": null
+      }
+    ]
+  }
 }

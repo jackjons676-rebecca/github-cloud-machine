@@ -83,7 +83,6 @@ memory:
   memory_char_limit: 2200
   user_char_limit: 1375
   nudge_interval: 10
-delegation: {}
 skills:
   creation_nudge_interval: 15
 plugins:
@@ -167,6 +166,10 @@ _default_plugins_installed:
   - hermes-mobile-app-connector
   - qqbot
   - weixin
+command_allowlist:
+  - execute_code
+  - invisible or bidirectional Unicode control character (possible obfuscation)
+  - script execution via heredoc
 
 # ── Security ──────────────────────────────────────────────────────────
 # Secret redaction is ON by default — strings that look like API keys,

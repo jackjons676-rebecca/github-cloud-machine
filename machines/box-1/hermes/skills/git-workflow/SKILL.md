@@ -17,6 +17,7 @@ Pitfalls and procedures for everyday git operations that fall outside standard
 
 ## Standing Rules
 
+- Commit and push step by step: one feature or fix per commit, keep each commit small, and push each completed step. Do not accumulate a milestone into one large commit, and do not sit on finished steps waiting for a bigger batch — a lost session or a blocked push should cost one step, not a day of work.
 - Always check `git status` and `git remote -v` before staging or pushing.
 - Configure per-repo identity before first commit if global config is absent.
 - Never assume a branch name — read it from `git branch --show-current`.

@@ -221,6 +221,18 @@ $this->assertStringNotContainsString('Some implementation note', $html);
 Prove the guard bites by reintroducing the bad syntax and watching it go red;
 a leak test that has never failed proves nothing.
 
+### `findOrFail` in an action invoked from the UI turns a stale id into a dead component
+
+An id that arrives from rendered markup is always potentially stale — a list still open
+in another tab, a row deleted since the page loaded, an id a test passes as the "missing"
+case. `findOrFail` throws `ModelNotFoundException`, Livewire lets it escape, and the whole
+component update fails instead of just that one action.
+
+**Rule:** in actions called from the UI, `Model::find()` plus an early `return` keeps the
+form closed and the page alive; reserve `findOrFail` for route bindings, where a 404 *is*
+the contract. A test asserting the post-state ("editing a missing record leaves the form
+closed") catches the regression either way, unlike one asserting the exception type.
+
 ## Seeders & Seed Data
 
 ### A seeder that silently skips a record hides a broken key, not a missing row
@@ -408,6 +420,12 @@ const chart = (window as any).Highcharts.charts.find((c: any) => c?.renderTo ===
 const categories = chart.xAxis[0].categories;
 ```
 
+When an assertion on rendered markup fails with no obvious cause, dump the real HTML
+instead of reasoning about it: a throwaway feature test that writes the response body
+(`$this->get(...)->getContent()` or `Livewire::test(...)->html()`) to a file and runs the
+failing test's own regex against it names the mismatching element in a single run. Delete
+the throwaway before committing.
+
 Verify the date/label conversion in both languages instead of hand-rolling calendar arithmetic on one side. Format dates with the platform's own calendar implementation (e.g. `Intl.DateTimeFormat` with the `persian` calendar) and resolve labels back to real dates by a **round-trip** — a label is a match only if formatting the candidate date reproduces the label. Hand-written month-offset approximations drift across year boundaries and silently assert against the wrong date.
 
 ### A browser-reachable feature may need no JavaScript at all
@@ -452,6 +470,20 @@ identity after the run — not by assuming the script reached the end.
 # Verify identity, not just existence
 grep -E '^DB_DATABASE=' .env     # must name the dev DB, not the test DB
 ```
+
+### phpunit.xml pins only what it lists — the rest of the suite runs on the developer's .env
+
+`phpunit.xml` overrides environment variables one at a time; every variable it does not
+name falls through to the project's `.env`. Anything reading `config('app.url')` — every
+`route()`, every rendered `<a href>` — therefore renders with whatever host the local
+`.env` carries (a LAN/Tailscale IP, a port from a local `serve` run), and a test asserting
+`href="http://localhost/..."` goes red with zero code change.
+
+**Rule:** pin every variable the assertions depend on in `phpunit.xml` (`APP_URL`,
+`APP_KEY`, `DB_*`, drivers) so a green suite means the same thing on every machine. When a
+markup/env-sensitive test fails on one machine only, treat it as an unpinned env first:
+dump the value the test actually reads (`config('app.url')`, or the rendered HTML) before
+editing application code.
 
 Service credentials are covered by the `git-workflow` skill's masked-secret rule
 — never mutate one from a masked or inferred value.

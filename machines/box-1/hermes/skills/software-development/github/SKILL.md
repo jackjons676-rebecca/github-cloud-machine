@@ -40,6 +40,14 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
 
 - Preflight once per session: `gh auth status` — if it fails, go to
   `references/auth.md` before anything else.
+- Authenticated is not authorized: `gh auth status` says nothing about what the token may
+  do to the repo in front of you. If the session ends in a push, an issue/label write, or
+  a PR, check the target repo's permission up front —
+  `gh api repos/<owner>/<repo> --jq '.permissions'` (`push` for git, `triage` for issue
+  writes) — and surface a `false` immediately as a blocker with its fix (grant the account
+  a role, or supply a token with `repo` scope). Discovering the 403 after hours of commits
+  leaves completed work stranded locally, and silently pushing to a fork instead relocates
+  the deliverable without delivering it.
 - Prefer `gh` over raw REST; drop to `gh api` only for endpoints the
   porcelain lacks (the cheatsheet lists them).
 - Never report CI green without checking `gh pr checks` yourself; never
