@@ -78,6 +78,12 @@ $person->update([...]);
 $this->assertEquals(0, Cache::get('gis_version'));
 ```
 
+### `actingAs()` persists for later requests in the same test method
+
+`$this->actingAs($user)` sets the guard's default user for the rest of the test — a later `$this->get('/portal')` with no `actingAs` still authenticates as the LAST user set. A loop asserting `actingAs($role)->get(...)->assertForbidden()` followed by a plain `$this->get(...)->assertRedirect(route('login'))` fails with 403, which looks like a middleware bug.
+
+**Rule:** before a guest assertion in a test that previously called `actingAs()`, call `auth()->logout()` explicitly. Same trap when using `actingAs` inside a `foreach` and then expecting the next request to be anonymous.
+
 ### User factory creates Person in `afterMaking`
 
 If `UserFactory` creates a backing `Person` via `afterMaking()`, the Person's `saved` event fires during factory setup. Factor in these cascading cache invalidations when testing cache behavior on User or related models.
@@ -259,6 +265,20 @@ $this->assertStringNotContainsString('Some implementation note', $html);
 
 Prove the guard bites by reintroducing the bad syntax and watching it go red;
 a leak test that has never failed proves nothing.
+
+### A single-file Livewire component needs `?>` before its markup
+
+A `⚡`-prefixed view is compiled by splitting the PHP class from the Blade markup at `?>`. If the class is written but the closing PHP tag is omitted (e.g. the view tries to `return` HTML from `render()` via heredoc), component discovery fails with `Class contents not found` even though the PHP itself is valid.
+
+**Rule:** keep the shape `<?php ... new class extends Component { ... } ?>` followed by Blade markup, never a PHP-only file whose `render()` returns a heredoc.
+
+Defining `render()` that calls `view('pages.<section>.index')` inside a `⚡` component fails with `View [pages.<section>.index] not found`: the inline markup *is* the view (registered under the `pages::<section>.index` component name), so there is no plain view file with that dot-name to resolve. Do not write `render()` at all — expose data through `#[Computed]` properties and read `$this->prop` in the markup; `mount()` is the place for an `abort_if` guard. When converting local `$vars` from a removed `render()` to `$this->props`, grep for the bare variable name too: ternaries like `{{ $rate === null ? ... }}` slip past a naive `$var ->` replacement and fail at render with `Undefined variable`.
+
+### `TemporaryUploadedFile::move()` fails on faked uploads in Livewire tests
+
+`UploadedFile::fake()` files live on a temporary test disk; calling `move($dir, $name)` throws `Could not move the file` while the same component works with a browser upload, so the failure looks like a permissions bug.
+
+**Rule:** persist uploads by `file_put_contents($destination, $upload->get())`, which reads the bytes through Symfony's `File::get()` and works identically for real and faked uploads; then delete replaced files explicitly from the destination path.
 
 ### `findOrFail` in an action invoked from the UI turns a stale id into a dead component
 
