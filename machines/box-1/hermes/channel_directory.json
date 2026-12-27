@@ -1,7 +1,13 @@
 {
-  "updated_at": "2026-12-26T17:10:06.935703",
+  "updated_at": "2026-12-27T01:41:35.224097",
   "platforms": {
     "telegram": [
+      {
+        "id": "-1004420955221",
+        "name": "بچه های کوچه ما",
+        "type": "group",
+        "thread_id": null
+      },
       {
         "id": "6736779443",
         "name": "Sadegh Biglar",

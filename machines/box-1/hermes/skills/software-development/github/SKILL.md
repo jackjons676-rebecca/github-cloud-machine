@@ -56,6 +56,11 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
   `gh pr view --comments` — decisions live in threads, not titles.
 - Sweep for duplicates before creating anything:
   `gh pr list --search` / `gh issue list --search`.
+- Closing an issue is a claim about the tree, not about its title. Before
+  `gh issue close`, confirm the named feature actually exists (grep the route /
+  model / test) and put that evidence — file, test name, commit — in the closing
+  comment. A roadmap issue that reads as done is often half built (list page
+  exists, create form never did); closing it on title alone hides the gap.
 
 ## Verification
 

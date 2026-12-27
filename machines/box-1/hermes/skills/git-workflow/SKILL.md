@@ -386,7 +386,9 @@ git add -A -- . ':!package-lock.json'      # then stage everything else
 started. A lockfile older than your first command is pre-existing drift — leave it out and say
 so in the report rather than quietly absorbing it. Use a pathspec exclusion
 (`git add -A -- . ':!<file>'`) so the exclusion is explicit and reviewable, and never
-`git stash`/`reset` a file you did not create.
+`git checkout --`/`reset` a file you did not create. When a foreign modification is the only
+thing blocking a branch switch, `git stash push -m "<why>" -- <file>` preserves it while
+clearing the tree — report the stash message so the user can pop it.
 
 Report the excluded file by name with its diffstat so the user can decide separately whether to
 commit it. A skipped file they never knew about becomes their surprise later.
@@ -415,6 +417,32 @@ committing, and grep the staged diff for hardcoded secrets
 State plainly which of these happened: committed, pushed, or committed-and-ahead. `git status -sb`
 showing `[ahead 1]` after a commit means the work is LOCAL ONLY — say so and offer to push
 rather than describing a local commit as "delivered".
+
+## Resuming In A Workspace You Left Behind
+
+An unattended machine can be rebuilt or re-checked-out between turns: the local branch you
+finished on is gone, the checkout sits on an old default branch, and uncommitted files are
+simply not there. Nothing warns you and your memory of the branch is wrong.
+
+**Rule:** before continuing any multi-session work, read the tree, not your memory of it:
+
+```bash
+git status -sb | head -1                  # which branch am I actually on?
+git log --oneline origin/<work> -3        # is the delivered work on the remote?
+git branch -a
+```
+
+If the checkout is on the wrong branch and the work branch still exists on the remote,
+recreate tracking and continue — do not re-clone by hand:
+
+```bash
+git stash push -m "pre-existing local change" -- <dirty file>   # preserve, do not discard
+git switch -c <work> --track origin/<work>
+```
+
+If uncommitted files are gone, they are gone: redo only what was never committed and say so
+plainly instead of reporting a branch that never held them. That is the cost of sitting on
+work — commit each green unit as soon as the gates pass.
 
 ## Pitfalls
 

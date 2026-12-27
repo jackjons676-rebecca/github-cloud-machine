@@ -7,3 +7,5 @@ The machine runs:
 - Optionally a Reserve service on port 8080 when the RESERVE_REPO variable is set
 
 Secrets are injected by the workflow from GitHub Actions secrets; never commit them.
+§
+academy1 Laravel project (repo sadeghbiglar/academy1) lives at /home/runner/workspace. Work branch is `academy`; `main` is the stale default and the workspace can be reset externally to it (uncommitted files are lost) — check branch first, commit and push often. Issue queue: .academy/queue.json. Details in skill `academy1-project`.

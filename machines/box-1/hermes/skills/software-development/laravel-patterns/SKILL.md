@@ -177,6 +177,45 @@ index mixes — can defeat index use on the whole table. Guard it:
 }))
 ```
 
+### A `date` cast stores a datetime string in SQLite — string ranges and equality drop the boundary
+
+In SQLite a `date`-cast column holds `YYYY-MM-DD 00:00:00`, so:
+
+- `whereBetween('observed_on', [$from, $to])` **drops the last day** of the range
+  (`'2026-09-30 00:00:00' > '2026-09-30'`): a month grid silently misses a holiday on the
+  month's last day, and any test whose fixture sits mid-period stays green;
+- `firstOrCreate(['observed_on' => '2026-09-30'], ...)` finds nothing, inserts, and hits
+  the unique index — an idempotent seeder that throws on its second run;
+- plain `where('observed_on', '2026-09-30')` matches nothing for the same reason.
+
+**Rule:** compare and look up date-cast columns with `whereDate(...)` for both equality and
+range, and put a boundary fixture (first or last day of the period) in the test that covers
+the range.
+
+```php
+Holiday::query()->whereDate('observed_on', '>=', $from)->whereDate('observed_on', '<=', $to)->get();
+$exists = Holiday::query()->whereDate('observed_on', $date)->exists();
+```
+
+### `array_merge(...$errors)` is a named-argument crash on associative arrays
+
+`$e->errors()` is keyed by field (`['name' => ['...']]`). Spreading a string-keyed array
+since PHP 8.1 passes **named arguments**, so `array_merge(...$e->errors())` throws
+`array_merge() does not accept unknown named parameters`. Flatten the collection instead:
+
+```php
+$this->addError('name', collect($e->errors())->flatten()->implode(' '));
+```
+
+The same hazard applies to any `...` spread over an array whose keys are strings.
+
+### Boolean columns read back as 0/1 — assert on the cast value
+
+`$model->fresh()->is_current` is `true`/`false` (cast), but
+`Model::query()->whereKey($id)->value('is_current')` is raw `1`/`0`, so `assertNull(...)` on
+a falsy flag fails with `0 is not null`. Assert `assertFalse((bool) $value)` or read the cast
+attribute instead.
+
 ### A model without `HasFactory` has no `::factory()`, whatever factories exist
 
 A `XyzFactory` file on disk does not mean `Xyz::factory()` resolves — that requires `use HasFactory;` on the model. Without it you get `BadMethodCallException: Call to undefined method`, which reads like a broken factory definition but is a missing trait on the model.
@@ -316,6 +355,27 @@ Student::factory()->count(self::COUNT - $existing)->create();
 
 Print the final count through `$this->command?->info(...)` — a silent early return reads
 exactly like a successful seed in the output.
+
+### `WithoutModelEvents` in `DatabaseSeeder` switches off the hooks a derived column needs
+
+`DatabaseSeeder` commonly uses `WithoutModelEvents`, which disables every `saving`/`creating`
+listener for the whole seed run. A model that computes a `NOT NULL` derived column in `saving`
+(e.g. `net = gross - insurance - tax`) then inserts with that column unset and dies with
+`NOT NULL constraint failed: <table>.<column>` — while the same factory works in tests, where
+events are on. The failure looks like a broken factory, so check the seeder's traits first.
+
+**Rule:** in a seeder, set the derived attribute on the instance before `save()`; assigning a
+property is not mass assignment, so it survives whether or not the hook runs:
+
+```php
+$payroll = new Payroll([...fillable fields...]);
+$payroll->net = $payroll->gross - $payroll->insurance - $payroll->tax;
+$payroll->save();
+```
+
+Seeding through factories also has to respect unique indexes the factory ignores: build rows
+with explicit distinct keys (teacher id × period year/month), never random values that collide
+on the second row.
 
 ### A deterministic back-dated seeder must key on a value that exists
 
@@ -647,3 +707,17 @@ through its interpreter rather than working around it or skipping the check:
 `php vendor/bin/pint --test` runs the identical binary and returns its result. Never report
 formatting as "could not run" without trying the interpreter form first — CI enforces Pint, so
 an unverified format is an unverifiable commit.
+
+**Do not pass a Livewire `⚡`-prefixed page as an explicit Pint file argument.**
+`php vendor/bin/pint resources/views/pages/x/⚡index.blade.php` reports
+`Parse error: unexpected end of file` even though `php -l` on the same file is clean and the
+component runs; the same file passes project-wide `pint --test`. Judge formatting by the
+project-wide gate (the thing CI runs), not by a single-file invocation.
+
+### A Persian-digit display helper does not convert digits for you
+
+`jalali_date()`-style helpers in a Jalali project return **Latin** digits (`1380/05/12`);
+model accessors built on them inherit that. Run every date through the digit converter at the
+display boundary — `to_persian_digits(jalali_date($date))` — and assert the wrapped Persian
+form (`۱۳۸۰/۰۵/۱۲`) in tests, not the raw helper output. Grep the print views for raw
+`jalali_date(` calls: a document that prints Persian amounts beside Latin dates is the smell.
