@@ -292,6 +292,10 @@ form closed and the page alive; reserve `findOrFail` for route bindings, where a
 the contract. A test asserting the post-state ("editing a missing record leaves the form
 closed") catches the regression either way, unlike one asserting the exception type.
 
+### `assertDontSee` trips on the option lists of filter selects
+
+A Livewire page with a filter `<x-select :options="...">` renders every option label into the HTML. A test that sets a filter and asserts `assertDontSee('Some course title')` fails even when the table rows are correctly filtered, because the title is still present as an `<option>`. Pick a value that only appears in the table row (e.g. the student name) for `assertSee`/`assertDontSee`, or assert on the empty-state message.
+
 ## Seeders & Seed Data
 
 ### A seeder that silently skips a record hides a broken key, not a missing row
@@ -532,6 +536,20 @@ API traps, and the three bugs that pass a PHP suite and fail only in a browser.
 Baselines that record an occurrence **count** per file go stale when your change removes one of those call sites, and the analyzer then reports "expected to occur N times, but occurred only M" — a non-ignorable error that blocks the build even though the code improved.
 
 **Rule:** when an edit removes a baselined call, regenerate and read the diff. A count decreasing is correct. Any *added* entry means a real new error just got suppressed — investigate it instead of accepting the regeneration. Never hand-edit a count to silence the mismatch; regenerate so the file stays reproducible.
+
+## Authentication
+
+### Overriding a framework hook: keep the parent's untyped parameter
+
+The `Authenticatable`/`CanResetPassword` contract declares `sendPasswordResetNotification($token)` with **no type**. Overriding it as `sendPasswordResetNotification(string $token)` is a fatal "Declaration must be compatible with ..." error — and PHPUnit surfaces it only as `Fatal error: Premature end of PHP process when running Tests\...`, so the test dies with no stack trace and looks like an OOM or crash. Reproduce outside PHPUnit (`php artisan tinker --execute`) or `php -l` the class to see the real message.
+
+**Rule:** when overriding an inherited framework method, copy its signature verbatim (no parameter or return types the parent lacks) and only change the body. If a test run aborts with "Premature end of PHP process", suspect a class-load-time fatal (signature mismatch, incompatible trait) before looking at test code.
+
+### The password-reset table already exists in Laravel's stock users migration
+
+`0001_01_01_000000_create_users_table` creates `users`, `password_reset_tokens` and `sessions`. A fresh "create password_reset_tokens" migration fails on every test with `table "password_reset_tokens" already exists`. Grep `database/migrations` for the table name before adding one; reuse the stock table and the stock `Password` broker (`Password::sendResetLink`, `Password::reset`, `Password::createToken`; constants reachable as `Password::RESET_LINK_SENT`, `INVALID_TOKEN`, `RESET_THROTTLED`).
+
+For a non-enumerating forgot-password response, return the same success message for `INVALID_USER` and `RESET_LINK_SENT`, and only surface an error for `RESET_THROTTLED`.
 
 ## Test Environment Safety
 
