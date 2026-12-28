@@ -1,4 +1,71 @@
 {
-  "jobs": [],
-  "updated_at": "2026-10-06T06:45:18.552302+00:00"
+  "jobs": [
+    {
+      "id": "539898003e4d",
+      "name": "academy1 progress report",
+      "prompt": "You are the assistant for the academy1 Laravel project. Write a short Persian report (max 6 lines) of work status in /home/runner/workspace: run git log --oneline -5 on the academy branch, read .academy/queue.json keys done, in_progress and next, and run gh issue list --repo sadeghbiglar/academy1 --state open --limit 15. Summarize what sections are finished, what is in progress, and the next step. Do not change files; only report.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "interval",
+        "minutes": 120,
+        "display": "every 120m"
+      },
+      "schedule_display": "every 120m",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-12-28T17:43:44.279716+00:00",
+      "next_run_at": "2026-12-28T21:44:33.849765+00:00",
+      "last_run_at": "2026-12-28T19:44:33.849765+00:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "6736779443",
+        "chat_name": "Sadegh Biglar",
+        "thread_id": null,
+        "user_id": "6736779443",
+        "scope_id": null
+      },
+      "enabled_toolsets": [
+        "terminal",
+        "file"
+      ],
+      "workdir": "/home/runner/workspace",
+      "last_dispatch": {
+        "scheduled_at": "2026-12-28T19:43:44.281301+00:00",
+        "dispatched_at": "2026-12-28T19:44:24.069773+00:00",
+        "lateness_seconds": 39.8,
+        "kind": "on_time"
+      },
+      "fire_claim": null,
+      "last_run_silent": false,
+      "canonical_completions": [
+        "093015bdf9194c9c9587fa95afcece07"
+      ]
+    }
+  ],
+  "updated_at": "2026-12-28T19:44:34.656925+00:00"
 }

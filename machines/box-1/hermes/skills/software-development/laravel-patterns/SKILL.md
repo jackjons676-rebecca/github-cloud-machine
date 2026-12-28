@@ -241,6 +241,14 @@ $row->forceFill(['created_at' => $day, 'updated_at' => $day])->save();
 
 Give time-window fixtures a **midday** timestamp. The app timezone and the database session timezone often differ, and `date(column)` buckets in the *session* zone — a midnight value can fall in the previous day and shift the whole window.
 
+## Model & Relation Naming
+
+### A column and a relation cannot share a name
+
+Eloquent resolves `$model->foo` to an attribute first when the column `foo` exists, so a `foo()` relation method with the same name as a column is never reached through property access: `$session->room?->name` silently returns `null` (the column is a string/null), and `$session->room` keeps giving the legacy text — while queries and tests look plausible.
+
+**Rule:** when a table already has a string column like `room` and you introduce a normalized foreign-key table for the same concept, name the relation differently (e.g. `roomRecord()`) and read the display name via a helper (`roomName()`) that prefers the relation and falls back to the legacy column. Update every eager-load (`with('roomRecord')`) and docblock; grep for the old property name in views/services before testing.
+
 ## Blade Views & Livewire Pages
 
 ### `{-- --}` is not a Blade comment — it renders as literal page text

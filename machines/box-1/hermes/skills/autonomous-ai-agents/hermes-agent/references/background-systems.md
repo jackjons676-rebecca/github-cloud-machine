@@ -42,7 +42,7 @@ the `cronjob` tool, the `hermes cron` CLI (`list`, `add`, `edit`,
   header/footer instead of being mirrored into the target gateway
   session (keeps role alternation intact).
 
-User docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/cron
+- **Prompt hygiene for Persian/non-English jobs:** job creation validates the prompt and rejects invisible Unicode such as ZWNJ (U+200C) with a "Blocked: prompt contains invisible unicode" error. Write cron prompts and names without نیم‌فاصله / zero-width joiners (plain space-separated Persian works), or phrase the prompt in English.
 
 ### Curator (skill lifecycle)
 

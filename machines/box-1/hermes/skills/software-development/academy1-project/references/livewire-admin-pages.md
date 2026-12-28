@@ -15,6 +15,9 @@ Conventions that make new management pages match the existing project and pass t
 - Guard page-level preconditions in `mount()` with `abort_if(...)` when a user
   property must exist; avoid `render()` returning `view(...)` in single-file
   components.
+- Manual delete-confirm modals are plain fixed overlays (`@if ($showDeleteModal)`
+  + `wire:click="delete..."`), not only `<x-modal>`: match the expenses page
+  pattern when you need confirmation text derived from the target row.
 
 ## Form, validation, dates
 - Modal state: `$showFormModal`, `$editingId`, `$showDeleteModal`, `$deletingId`;
@@ -34,6 +37,32 @@ Conventions that make new management pages match the existing project and pass t
   `Illuminate\Validation\ValidationException` and loop `errors()` into
   `$this->addError($field, $message)`.
 
+## Per-action authorization (shared routes)
+When one route lists several roles but only some may edit (e.g. curriculum
+page: admin/deputy all courses, teacher only their own, staff/reception read),
+put the check in the component, not just in the markup:
+- `#[Computed] public function canManage(): bool` — `isPrivileged()`, explicit
+  role comparisons, and ownership via the user's foreign key
+  (`$user->teacher_id === $course->teacher_id`).
+- Every mutating action starts with `abort_unless($this->canManage, 403, '...')`
+  via a private `ensureCanManage()`; views hide buttons with `@if ($this->canManage)`
+  and show a «فقط مشاهده» badge (R7: permission in code, not link hiding).
+- Tests: `Livewire::actingAs($user)->test(...)->call('openCreate...')->assertForbidden()`
+  for non-managers and delete/update actions too; ownership tested by giving the
+  teacher one own course and one other-teacher course.
+
+## Ordered child rows (chapters, items)
+- `position` column with `creating` hook: `max(position)+1` when unset;
+  model-level blank-title validation via `ValidationException`.
+- Reorder action: find index, swap positions with the neighbour inside
+  `DB::transaction`, then renumber all rows `1..n` so deletes/moves don't leave
+  gaps; `unset($this->rows)` afterwards.
+- Delete: FK `cascadeOnDelete` on children (chapter resources), renumber the
+  rest, and test cascade + renumbering; disable up/down at `$loop->first/last`.
+- `Rule::exists('table', 'id')->where('course_id', $this->course->id)` for
+  pickers plus the same check in the model's `saving` hook so non-form writes
+  cannot cross course boundaries.
+
 ## Tests
 - Feature test with `Livewire::actingAs($user)->test('pages::<area>.index')`:
   cover role matrix via HTTP `get(route(...))` (403 for disallowed roles),
@@ -44,3 +73,5 @@ Conventions that make new management pages match the existing project and pass t
   for negative assertions when the same names appear in filter dropdowns.
 - Run the full `php artisan test` and `pint --test` before committing; filters
   can miss sidebar/menu regressions (`NavigationTest`).
+- `expectsOutputToContain('فاکتورهای تازه: ۱')` needs the command to print
+  Persian digits via `to_persian_digits()` — otherwise the assertion never matches.
