@@ -63,6 +63,20 @@ put the check in the component, not just in the markup:
   pickers plus the same check in the model's `saving` hook so non-form writes
   cannot cross course boundaries.
 
+## Scored criteria forms and deep-linked history
+- For fixed criteria, back the form with an enum exposing `options()` and
+  `scoreOptions()`. Initialize form arrays with
+  `array_fill_keys(array_map(fn ($case) => $case->value, Enum::cases()), '')`;
+  `array_column()` on enum case objects is not the way to extract values.
+- Store criterion scores in a child table with a unique `(parent_id, criterion)`
+  index, and recompute any cached aggregate (average/total) on the parent inside
+  `DB::transaction` using `updateOrCreate` for the children. Enforce score
+  bounds in the form *and* the child model `saving` hook so direct writes obey
+  the same rule.
+- For parent-page deep links into a filtered history, read `request('key')` in
+  `mount()` only after confirming that key exists; invalid keys leave the filter
+  empty rather than producing broken states.
+
 ## Tests
 - Feature test with `Livewire::actingAs($user)->test('pages::<area>.index')`:
   cover role matrix via HTTP `get(route(...))` (403 for disallowed roles),

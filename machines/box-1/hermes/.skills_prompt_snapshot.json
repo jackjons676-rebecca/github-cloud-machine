@@ -1,0 +1,2101 @@
+{
+  "version": 8,
+  "desc_limit": 60,
+  "manifest": {
+    "apple/DESCRIPTION.md": [
+      1798553799969037495,
+      137,
+      9313820,
+      1798553799969037495,
+      "a0c16363f096c201d06a67ab424b3d9d"
+    ],
+    "apple/apple-notes/SKILL.md": [
+      1798553799969082522,
+      2394,
+      9313451,
+      1798553799969082522,
+      "3a5d206019095e0b633a53f575526401"
+    ],
+    "apple/apple-reminders/SKILL.md": [
+      1798553799969123002,
+      3606,
+      9313453,
+      1798553799969123002,
+      "6bf59594bfe7e4224d4136404a78f6de"
+    ],
+    "apple/findmy/SKILL.md": [
+      1798553799969173176,
+      3823,
+      9313447,
+      1798553799969173176,
+      "bee95f1a66807ae46c23be3bffc485d8"
+    ],
+    "apple/imessage/SKILL.md": [
+      1798553799969213116,
+      2442,
+      9313449,
+      1798553799969213116,
+      "7809fd098a78a6588535bb57cafb5d73"
+    ],
+    "autonomous-ai-agents/DESCRIPTION.md": [
+      1798553799969265063,
+      211,
+      9313815,
+      1798553799969265063,
+      "c60a15744ecd672feb6fcce626191da4"
+    ],
+    "autonomous-ai-agents/claude-code/SKILL.md": [
+      1798553799969331772,
+      35959,
+      9313645,
+      1798553799969331772,
+      "b5aa6bdb8484fcc04cee3beb4c63bc70"
+    ],
+    "autonomous-ai-agents/codex/SKILL.md": [
+      1798553799969393443,
+      5852,
+      9313643,
+      1798553799969393443,
+      "6616d33f09f2291ed866a74c51684074"
+    ],
+    "autonomous-ai-agents/computer-use/SKILL.md": [
+      1798553799969444349,
+      17989,
+      9313647,
+      1798553799969444349,
+      "a2e6fb37f6a6ef3c0dd7e1ffc2a91c53"
+    ],
+    "autonomous-ai-agents/hermes-agent/SKILL.md": [
+      1798553799969560511,
+      13190,
+      9313651,
+      1798553799969560511,
+      "86b497046765868fdf0971c17d4ba5b0"
+    ],
+    "autonomous-ai-agents/hermes-extensions/SKILL.md": [
+      1798553799970507888,
+      8019,
+      9313905,
+      1798553799970507888,
+      "57b95d749187f8082ecb3584c93e615e"
+    ],
+    "autonomous-ai-agents/opencode/SKILL.md": [
+      1798553799970695095,
+      7297,
+      9313913,
+      1798553799970695095,
+      "32e2695933160aca163d84328c64259d"
+    ],
+    "creative/DESCRIPTION.md": [
+      1798553799970742566,
+      116,
+      9313816,
+      1798553799970742566,
+      "46e64cc16943251684fdc5126fddf033"
+    ],
+    "creative/architecture-diagram/SKILL.md": [
+      1798553799970787432,
+      5830,
+      9313470,
+      1798553799970787432,
+      "580c2fe8a1e76857dff79af21b466e62"
+    ],
+    "creative/ascii-video/SKILL.md": [
+      1798553799970934130,
+      15011,
+      9313555,
+      1798553799970934130,
+      "cb017f3ca2f771147a41430c5721560c"
+    ],
+    "creative/baoyu-infographic/SKILL.md": [
+      1798553799971459169,
+      10490,
+      9313569,
+      1798553799971459169,
+      "6da76db092943a156bcc61dd854383e1"
+    ],
+    "creative/claude-design/SKILL.md": [
+      1798553799973237379,
+      25204,
+      9313566,
+      1798553799973237379,
+      "1352559bea8ac5b0623da83df41742b3"
+    ],
+    "creative/design-md/SKILL.md": [
+      1798553799973346260,
+      8477,
+      9313915,
+      1798553799973346260,
+      "4366ec3fda3c6f18daf5afdd6aae1fc2"
+    ],
+    "creative/humanizer/SKILL.md": [
+      1798553799973490885,
+      34463,
+      9313639,
+      1798553799973490885,
+      "d9f8905ea5969ba66305cda0dfa1f87c"
+    ],
+    "creative/manim-video/SKILL.md": [
+      1798553799973582792,
+      12157,
+      9313622,
+      1798553799973582792,
+      "2a646d0049f6bf974c854a92e0435289"
+    ],
+    "creative/p5js/SKILL.md": [
+      1798553799974359354,
+      27680,
+      9313482,
+      1798553799974359354,
+      "0fa8b0f7f99ae22fbcae50832fbfe442"
+    ],
+    "creative/popular-web-designs/SKILL.md": [
+      1798553799975114214,
+      9869,
+      9313497,
+      1798553799975114214,
+      "d1273c5836c9c6becaddab897b514fe9"
+    ],
+    "creative/songwriting-and-ai-music/SKILL.md": [
+      1798553799977696437,
+      10963,
+      9313474,
+      1798553799977696437,
+      "01af829788c9bb87b71544d2ff3411e5"
+    ],
+    "devops/sdlc-review/SKILL.md": [
+      1798553799977754193,
+      9073,
+      9313459,
+      1798553799977754193,
+      "4f6bbdf50453f1211664da81faa23dad"
+    ],
+    "email/DESCRIPTION.md": [
+      1798553799977799470,
+      101,
+      9313822,
+      1798553799977799470,
+      "4be60e6df2eb4b9cba8ddad557e41057"
+    ],
+    "email/email-inbox-triage/SKILL.md": [
+      1798553799977843726,
+      5506,
+      9313437,
+      1798553799977843726,
+      "7fc2f3c8bbc7ead66349de78cc4ed207"
+    ],
+    "email/himalaya/SKILL.md": [
+      1798553799977890926,
+      7272,
+      9313295,
+      1798553799977890926,
+      "5bc714c5717f302f73c013e7cf77ce44"
+    ],
+    "feature-clarify/SKILL.md": [
+      1798553799978031875,
+      6756,
+      9313919,
+      1798553799978031875,
+      "6bd4be1143c43f84289fa1290841c467"
+    ],
+    "git-workflow/SKILL.md": [
+      1798553799978090212,
+      25349,
+      9313956,
+      1798553799978090212,
+      "5749374018ca594406ffd322d6670719"
+    ],
+    "improve/SKILL.md": [
+      1798553799978203349,
+      9042,
+      9313965,
+      1798553799978203349,
+      "4db5581ece5b218105551a5f4168e363"
+    ],
+    "media/DESCRIPTION.md": [
+      1798553799978248647,
+      139,
+      9313821,
+      1798553799978248647,
+      "b81c64a758bcccdc7efb83ba5e48d779"
+    ],
+    "media/gif-search/SKILL.md": [
+      1798553799978317058,
+      2720,
+      9313967,
+      1798553799978317058,
+      "cdb8d2856d53767e12e64c0ab32f3d3b"
+    ],
+    "media/songsee/SKILL.md": [
+      1798553799978370327,
+      2336,
+      9313969,
+      1798553799978370327,
+      "410a4e500131c60b73edcfeed125cfa3"
+    ],
+    "media/youtube-content/SKILL.md": [
+      1798553799978413111,
+      4363,
+      9313442,
+      1798553799978413111,
+      "58ae159e93947732647a3b686898a601"
+    ],
+    "note-taking/DESCRIPTION.md": [
+      1798553799978543414,
+      146,
+      9313817,
+      1798553799978543414,
+      "da7083e903d53abdf96d06c456959494"
+    ],
+    "note-taking/obsidian/SKILL.md": [
+      1798553799978583424,
+      3092,
+      9313467,
+      1798553799978583424,
+      "90dd7d5e33ddd6746fdb973b21e6485e"
+    ],
+    "productivity/DESCRIPTION.md": [
+      1798553799978632997,
+      114,
+      9313814,
+      1798553799978632997,
+      "7caf452e2390224547d187f56a51dfcd"
+    ],
+    "productivity/airtable/SKILL.md": [
+      1798553799978689100,
+      11314,
+      9313971,
+      1798553799978689100,
+      "c754f016fc5e5d8a98b15db8474086ae"
+    ],
+    "productivity/box/SKILL.md": [
+      1798553799978746686,
+      11697,
+      9313973,
+      1798553799978746686,
+      "fbbb4fd55c5f733d3eb8505bab916754"
+    ],
+    "productivity/collective-wisdom-install/SKILL.md": [
+      1798553799979101763,
+      7210,
+      9313989,
+      1798553799979101763,
+      "ad58e7e99724e2380f70e3e5ae0f6fa5"
+    ],
+    "productivity/document-to-action-items/SKILL.md": [
+      1798553799979145368,
+      3913,
+      9313678,
+      1798553799979145368,
+      "aed140e0f3db49b334eb4361d18fab3e"
+    ],
+    "productivity/docx/SKILL.md": [
+      1798553799979233869,
+      10395,
+      9314051,
+      1798553799979233869,
+      "2ebaab2a653bcbfab9baf472d6ae5417"
+    ],
+    "productivity/google-workspace/SKILL.md": [
+      1798553799979666902,
+      14241,
+      9314151,
+      1798553799979666902,
+      "32ece0e05f6ed76b19783ec8b3f91925"
+    ],
+    "productivity/maps/SKILL.md": [
+      1798553799979961229,
+      6705,
+      9313724,
+      1798553799979961229,
+      "065b86a0d3845d380f500f6795825b2a"
+    ],
+    "productivity/meeting-action-items/SKILL.md": [
+      1798553799980069650,
+      3780,
+      9313726,
+      1798553799980069650,
+      "96373ad9af7c57eddb0e20ddab6f9615"
+    ],
+    "productivity/microsoft-office/SKILL.md": [
+      1798553799980145422,
+      8073,
+      9313712,
+      1798553799980145422,
+      "9bccd32cd61dd982fd13700f71b1cd4e"
+    ],
+    "productivity/notion/SKILL.md": [
+      1798553799981590817,
+      14621,
+      9314162,
+      1798553799981590817,
+      "1fbd74ca16f4e8b76783a47ba5f80110"
+    ],
+    "productivity/pdf/SKILL.md": [
+      1798553799981726539,
+      15308,
+      9313746,
+      1798553799981726539,
+      "2cc31f1a1e3e1bb8ca5cf46e92a205c5"
+    ],
+    "productivity/powerpoint/SKILL.md": [
+      1798553799982501729,
+      10781,
+      9314167,
+      1798553799982501729,
+      "c8dd7ea299dc1566094a83ba83834d27"
+    ],
+    "productivity/product-price-monitor/SKILL.md": [
+      1798553799982761735,
+      4396,
+      9313680,
+      1798553799982761735,
+      "8ff58e988ddcd1e4396f57f0448ef197"
+    ],
+    "productivity/teams-meeting-pipeline/SKILL.md": [
+      1798553799982807413,
+      7668,
+      9313753,
+      1798553799982807413,
+      "dcd33baa65ca0e56683e0bc3204f20c1"
+    ],
+    "productivity/weekly-review-planning/SKILL.md": [
+      1798553799982850597,
+      3917,
+      9313682,
+      1798553799982850597,
+      "2180d7ea97402ac1d0b0b95b3312e162"
+    ],
+    "productivity/xlsx/SKILL.md": [
+      1798553799982937386,
+      9655,
+      9314178,
+      1798553799982937386,
+      "51fdfc85876e59d09fa1b3fde66fc724"
+    ],
+    "research/DESCRIPTION.md": [
+      1798553799983324461,
+      179,
+      9313813,
+      1798553799983324461,
+      "e7c50d312d69f35ac7fae94423f1974d"
+    ],
+    "research/arxiv/SKILL.md": [
+      1798553799983368826,
+      10487,
+      9313758,
+      1798553799983368826,
+      "f92e1e647c066f64bc99993290023490"
+    ],
+    "research/competitor-news-monitor/SKILL.md": [
+      1798553799983461814,
+      4619,
+      9313760,
+      1798553799983461814,
+      "81445419176c38884a6f948b0a899940"
+    ],
+    "research/grounded-citations/SKILL.md": [
+      1798553799983508984,
+      12644,
+      9313768,
+      1798553799983508984,
+      "03a41bc3b06db1139382ebc259282f19"
+    ],
+    "research/llm-wiki/SKILL.md": [
+      1798553799990509615,
+      20121,
+      9314192,
+      1798553799990509615,
+      "5a7972a255b4e17a9e775eabdf3c0a68"
+    ],
+    "research/rss-feeds/SKILL.md": [
+      1798553799990569494,
+      4557,
+      9314194,
+      1798553799990569494,
+      "8ea9f76170b400a8aadc5ec7f5196c1a"
+    ],
+    "social-media/DESCRIPTION.md": [
+      1798553799990671065,
+      151,
+      9313819,
+      1798553799990671065,
+      "d54f750ff827117e4b40c9f76d64fb00"
+    ],
+    "social-media/reddit-reading/SKILL.md": [
+      1798553799990792475,
+      6279,
+      9314198,
+      1798553799990792475,
+      "193e12a0f69fbcd9fab23cb125383233"
+    ],
+    "social-media/xurl/SKILL.md": [
+      1798553799990903480,
+      16345,
+      9313456,
+      1798553799990903480,
+      "2312530a9deef9748cec23b384f47f59"
+    ],
+    "software-development/academy1-project/SKILL.md": [
+      1798560172330186037,
+      13817,
+      9358532,
+      1798560172330218478,
+      "65cf636f6e9db9f4866c8e2b405e108e"
+    ],
+    "software-development/agent-docs-audit/SKILL.md": [
+      1798553799991109005,
+      9485,
+      9314206,
+      1798553799991109005,
+      "0ca719e2c8de3696c9cedab9ee56e2e5"
+    ],
+    "software-development/codebase-inspection/SKILL.md": [
+      1798553799991214672,
+      3612,
+      9313812,
+      1798553799991214672,
+      "a9a23052862d1954b5231ad8c21a664f"
+    ],
+    "software-development/dev-server-lifecycle/SKILL.md": [
+      1798553799991270755,
+      16447,
+      9314210,
+      1798553799991270755,
+      "51059a2e6754d8f9c64dd731122e24d1"
+    ],
+    "software-development/docs-claims-audit/SKILL.md": [
+      1798553799991451473,
+      3687,
+      9314216,
+      1798553799991451473,
+      "92867695666f2563e5910bf396a93a22"
+    ],
+    "software-development/dogfood/SKILL.md": [
+      1798553799991497491,
+      8652,
+      9313781,
+      1798553799991497491,
+      "66ded2c63a171e681f3a3d269b62d36a"
+    ],
+    "software-development/github-discussions/SKILL.md": [
+      1798553799991639352,
+      10202,
+      9314218,
+      1798553799991639352,
+      "7718abee155dfd7d4639724e2fed9e17"
+    ],
+    "software-development/github/SKILL.md": [
+      1798553799991785950,
+      3477,
+      9313792,
+      1798553799991785950,
+      "a0dbcf0bec59fb467aa6e7ac88c28626"
+    ],
+    "software-development/hermes-agent-skill-authoring/SKILL.md": [
+      1798553799992429485,
+      14537,
+      9314224,
+      1798553799992429485,
+      "e36090198a6704c98d3e1b2c8eee6081"
+    ],
+    "software-development/improve-workflows/SKILL.md": [
+      1798553799992490896,
+      10217,
+      9314226,
+      1798553799992490896,
+      "fb0962702ff82c7dbd8008685b6888fe"
+    ],
+    "software-development/inspecting-hermes-desktop-dom/SKILL.md": [
+      1798553799992546078,
+      6250,
+      9314228,
+      1798553799992546078,
+      "5d41e96e9bbc7ffcbeea2677509011e4"
+    ],
+    "software-development/laravel-patterns/SKILL.md": [
+      1798553799992601831,
+      44142,
+      9314230,
+      1798553799992601831,
+      "a9031601e9466401e43efb712f8d9b29"
+    ],
+    "software-development/node-inspect-debugger/SKILL.md": [
+      1798553799992826424,
+      11065,
+      9314238,
+      1798553799992826424,
+      "08428801ec1476ec8ccecb55ca209197"
+    ],
+    "software-development/python-debugpy/SKILL.md": [
+      1798553799992881556,
+      14984,
+      9314240,
+      1798553799992881556,
+      "cb2a25a71ae58c1255e55257bfd92f44"
+    ],
+    "software-development/read-the-damn-docs/SKILL.md": [
+      1798553799992943998,
+      5208,
+      9314242,
+      1798553799992943998,
+      "2b7a8ecfe0ac4011c5841fb2e39a02b1"
+    ],
+    "software-development/requesting-code-review/SKILL.md": [
+      1798553799992989145,
+      8781,
+      9313787,
+      1798553799992989145,
+      "76d40be267e82dc1257114a5de3eedab"
+    ],
+    "software-development/simplify-code/SKILL.md": [
+      1798553799993037147,
+      14694,
+      9313775,
+      1798553799993037147,
+      "4122fa08bba6105c0c66b01e932512e9"
+    ],
+    "software-development/spike/SKILL.md": [
+      1798553799993086179,
+      8723,
+      9313810,
+      1798553799993086179,
+      "5d62c1005889b74c72d0da32953d74f3"
+    ],
+    "software-development/systematic-debugging/SKILL.md": [
+      1798553799993132688,
+      15884,
+      9313777,
+      1798553799993132688,
+      "dbbbf002c8e7653e669402dd0822675c"
+    ],
+    "software-development/test-driven-development/SKILL.md": [
+      1798553799993181671,
+      10300,
+      9313779,
+      1798553799993181671,
+      "c1aceeec8301d9ee8ed3eec57f42e6cd"
+    ],
+    "web/DESCRIPTION.md": [
+      1798553799993228310,
+      137,
+      9313818,
+      1798553799993228310,
+      "69c9c9f9aef6a0719d0d71082120a8b1"
+    ],
+    "web/blocked-page-recovery/SKILL.md": [
+      1798553799993272065,
+      5175,
+      9313464,
+      1798553799993272065,
+      "5cf72239b3e644d7e83ee973b3694609"
+    ]
+  },
+  "skills": [
+    {
+      "skill_name": "apple-notes",
+      "category": "apple",
+      "frontmatter_name": "apple-notes",
+      "rel": "apple/apple-notes/SKILL.md",
+      "description": "Manage Apple Notes via memo CLI: create, search, edit.",
+      "platforms": [
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "apple-reminders",
+      "category": "apple",
+      "frontmatter_name": "apple-reminders",
+      "rel": "apple/apple-reminders/SKILL.md",
+      "description": "Apple Reminders via remindctl: add, list, complete.",
+      "platforms": [
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "findmy",
+      "category": "apple",
+      "frontmatter_name": "findmy",
+      "rel": "apple/findmy/SKILL.md",
+      "description": "Track Apple devices/AirTags via FindMy.app on macOS.",
+      "platforms": [
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "imessage",
+      "category": "apple",
+      "frontmatter_name": "imessage",
+      "rel": "apple/imessage/SKILL.md",
+      "description": "Send and receive iMessages/SMS via the imsg CLI on macOS.",
+      "platforms": [
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "claude-code",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "claude-code",
+      "rel": "autonomous-ai-agents/claude-code/SKILL.md",
+      "description": "Delegate coding to Claude Code CLI (features, PRs).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "codex",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "codex",
+      "rel": "autonomous-ai-agents/codex/SKILL.md",
+      "description": "Delegate coding to OpenAI Codex CLI (features, PRs).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "computer-use",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "computer-use",
+      "rel": "autonomous-ai-agents/computer-use/SKILL.md",
+      "description": "Drive the desktop background-first; escalate on signal.",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "hermes-agent",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "hermes-agent",
+      "rel": "autonomous-ai-agents/hermes-agent/SKILL.md",
+      "description": "Use, configure, theme, extend, and orchestrate Hermes Agent.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "hermes-extensions",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "hermes-extensions",
+      "rel": "autonomous-ai-agents/hermes-extensions/SKILL.md",
+      "description": "Install, verify, or fix Hermes plugins and skills.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "opencode",
+      "category": "autonomous-ai-agents",
+      "frontmatter_name": "opencode",
+      "rel": "autonomous-ai-agents/opencode/SKILL.md",
+      "description": "Delegate coding to OpenCode CLI (features, PR review).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "architecture-diagram",
+      "category": "creative",
+      "frontmatter_name": "architecture-diagram",
+      "rel": "creative/architecture-diagram/SKILL.md",
+      "description": "Dark-themed SVG architecture/cloud/infra diagrams as HTML.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "ascii-video",
+      "category": "creative",
+      "frontmatter_name": "ascii-video",
+      "rel": "creative/ascii-video/SKILL.md",
+      "description": "ASCII video: convert video/audio to colored ASCII MP4/GIF.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "baoyu-infographic",
+      "category": "creative",
+      "frontmatter_name": "baoyu-infographic",
+      "rel": "creative/baoyu-infographic/SKILL.md",
+      "description": "Infographics: 21 layouts x 21 styles (信息图, 可视化).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "claude-design",
+      "category": "creative",
+      "frontmatter_name": "claude-design",
+      "rel": "creative/claude-design/SKILL.md",
+      "description": "Design one-off HTML artifacts (landing, deck, prototype).",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "design-md",
+      "category": "creative",
+      "frontmatter_name": "design-md",
+      "rel": "creative/design-md/SKILL.md",
+      "description": "Author/validate/export Google's DESIGN.md token spec files.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "humanizer",
+      "category": "creative",
+      "frontmatter_name": "humanizer",
+      "rel": "creative/humanizer/SKILL.md",
+      "description": "Humanize text: strip AI-isms and add real voice.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "manim-video",
+      "category": "creative",
+      "frontmatter_name": "manim-video",
+      "rel": "creative/manim-video/SKILL.md",
+      "description": "Manim CE animations: 3Blue1Brown math/algo videos.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "p5js",
+      "category": "creative",
+      "frontmatter_name": "p5js",
+      "rel": "creative/p5js/SKILL.md",
+      "description": "p5.js sketches: gen art, shaders, interactive, 3D.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "popular-web-designs",
+      "category": "creative",
+      "frontmatter_name": "popular-web-designs",
+      "rel": "creative/popular-web-designs/SKILL.md",
+      "description": "54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "songwriting-and-ai-music",
+      "category": "creative",
+      "frontmatter_name": "songwriting-and-ai-music",
+      "rel": "creative/songwriting-and-ai-music/SKILL.md",
+      "description": "Songwriting craft and Suno AI music prompts.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "sdlc-review",
+      "category": "devops",
+      "frontmatter_name": "sdlc-review",
+      "rel": "devops/sdlc-review/SKILL.md",
+      "description": "Review Kanban handoffs and route verified outcomes.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [
+          "kanban"
+        ],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": [
+        "kanban"
+      ]
+    },
+    {
+      "skill_name": "email-inbox-triage",
+      "category": "email",
+      "frontmatter_name": "email-inbox-triage",
+      "rel": "email/email-inbox-triage/SKILL.md",
+      "description": "Triage an inbox: prioritize threads, draft replies safely.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "himalaya",
+      "category": "email",
+      "frontmatter_name": "himalaya",
+      "rel": "email/himalaya/SKILL.md",
+      "description": "Himalaya CLI: IMAP/SMTP email from terminal.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "feature-clarify",
+      "category": "feature-clarify",
+      "frontmatter_name": "feature-clarify",
+      "rel": "feature-clarify/SKILL.md",
+      "description": "Clarify a vague feature idea before building it.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "git-workflow",
+      "category": "git-workflow",
+      "frontmatter_name": "git-workflow",
+      "rel": "git-workflow/SKILL.md",
+      "description": "Git pitfalls: nested repos, staging, identity.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "improve",
+      "category": "improve",
+      "frontmatter_name": "improve",
+      "rel": "improve/SKILL.md",
+      "description": "Audit codebases and write implementation plans for others.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "gif-search",
+      "category": "media",
+      "frontmatter_name": "gif-search",
+      "rel": "media/gif-search/SKILL.md",
+      "description": "Search/download GIFs from Tenor via curl + jq.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "songsee",
+      "category": "media",
+      "frontmatter_name": "songsee",
+      "rel": "media/songsee/SKILL.md",
+      "description": "Audio spectrograms/features (mel, chroma, MFCC) via CLI.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "youtube-content",
+      "category": "media",
+      "frontmatter_name": "youtube-content",
+      "rel": "media/youtube-content/SKILL.md",
+      "description": "YouTube transcripts to summaries, threads, blogs.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "obsidian",
+      "category": "note-taking",
+      "frontmatter_name": "obsidian",
+      "rel": "note-taking/obsidian/SKILL.md",
+      "description": "Read, search, create, and edit notes in the Obsidian vault.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "airtable",
+      "category": "productivity",
+      "frontmatter_name": "airtable",
+      "rel": "productivity/airtable/SKILL.md",
+      "description": "Airtable REST API via curl. Records CRUD, filters, upserts.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "box",
+      "category": "productivity",
+      "frontmatter_name": "box",
+      "rel": "productivity/box/SKILL.md",
+      "description": "Box manages cloud files, sharing, search, and metadata.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "collective-wisdom-install",
+      "category": "productivity",
+      "frontmatter_name": "collective-wisdom-install",
+      "rel": "productivity/collective-wisdom-install/SKILL.md",
+      "description": "Browse, install, or share team skills with consent.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "document-to-action-items",
+      "category": "productivity",
+      "frontmatter_name": "document-to-action-items",
+      "rel": "productivity/document-to-action-items/SKILL.md",
+      "description": "Extract cited obligations, deadlines, tasks from documents.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "docx",
+      "category": "productivity",
+      "frontmatter_name": "docx",
+      "rel": "productivity/docx/SKILL.md",
+      "description": "Create, read, edit, template, and review Word .docx files.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "google-workspace",
+      "category": "productivity",
+      "frontmatter_name": "google-workspace",
+      "rel": "productivity/google-workspace/SKILL.md",
+      "description": "Gmail, Calendar, Drive, Docs, Sheets via gws CLI or Python.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "maps",
+      "category": "productivity",
+      "frontmatter_name": "maps",
+      "rel": "productivity/maps/SKILL.md",
+      "description": "Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [
+          "terminal"
+        ],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "meeting-action-items",
+      "category": "productivity",
+      "frontmatter_name": "meeting-action-items",
+      "rel": "productivity/meeting-action-items/SKILL.md",
+      "description": "Turn meeting notes into cited decisions, owners, tickets.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "microsoft-office",
+      "category": "productivity",
+      "frontmatter_name": "microsoft-office",
+      "rel": "productivity/microsoft-office/SKILL.md",
+      "description": "Create, read, and edit Word, PowerPoint, and Excel files.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "notion",
+      "category": "productivity",
+      "frontmatter_name": "notion",
+      "rel": "productivity/notion/SKILL.md",
+      "description": "Notion API + ntn CLI: pages, databases, markdown, Workers.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "pdf",
+      "category": "productivity",
+      "frontmatter_name": "pdf",
+      "rel": "productivity/pdf/SKILL.md",
+      "description": "PDF files: create, read, merge, fill, OCR, edit text.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "powerpoint",
+      "category": "productivity",
+      "frontmatter_name": "powerpoint",
+      "rel": "productivity/powerpoint/SKILL.md",
+      "description": "Create, read, edit .pptx decks with python-pptx.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "product-price-monitor",
+      "category": "productivity",
+      "frontmatter_name": "product-price-monitor",
+      "rel": "productivity/product-price-monitor/SKILL.md",
+      "description": "Watch product, flight, or listing prices; alert on target.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "teams-meeting-pipeline",
+      "category": "productivity",
+      "frontmatter_name": "teams-meeting-pipeline",
+      "rel": "productivity/teams-meeting-pipeline/SKILL.md",
+      "description": "Teams meeting summaries, job replay, Graph subscriptions.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": [
+          "teams",
+          "cron"
+        ]
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "weekly-review-planning",
+      "category": "productivity",
+      "frontmatter_name": "weekly-review-planning",
+      "rel": "productivity/weekly-review-planning/SKILL.md",
+      "description": "Weekly reset: commitments, stalled work, next-week plan.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "xlsx",
+      "category": "productivity",
+      "frontmatter_name": "xlsx",
+      "rel": "productivity/xlsx/SKILL.md",
+      "description": "Create, read, edit Excel .xlsx workbooks and CSVs.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "arxiv",
+      "category": "research",
+      "frontmatter_name": "arxiv",
+      "rel": "research/arxiv/SKILL.md",
+      "description": "Search arXiv papers by keyword, author, category, or ID.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "competitor-news-monitor",
+      "category": "research",
+      "frontmatter_name": "competitor-news-monitor",
+      "rel": "research/competitor-news-monitor/SKILL.md",
+      "description": "Watch named companies for material news; cited digests.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "grounded-citations",
+      "category": "research",
+      "frontmatter_name": "grounded-citations",
+      "rel": "research/grounded-citations/SKILL.md",
+      "description": "Ground answers and documents in cited, verifiable sources.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "llm-wiki",
+      "category": "research",
+      "frontmatter_name": "llm-wiki",
+      "rel": "research/llm-wiki/SKILL.md",
+      "description": "Karpathy's LLM Wiki: build/query interlinked markdown KB.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "rss-feeds",
+      "category": "research",
+      "frontmatter_name": "rss-feeds",
+      "rel": "research/rss-feeds/SKILL.md",
+      "description": "Read RSS, Atom, JSON feeds; discover feeds behind a page.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "reddit-reading",
+      "category": "social-media",
+      "frontmatter_name": "reddit-reading",
+      "rel": "social-media/reddit-reading/SKILL.md",
+      "description": "Read Reddit: subreddits, search, threads, users. No browser.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "xurl",
+      "category": "social-media",
+      "frontmatter_name": "xurl",
+      "rel": "social-media/xurl/SKILL.md",
+      "description": "X/Twitter via xurl CLI: raw post search, posting, DM, media.",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "academy1-project",
+      "category": "software-development",
+      "frontmatter_name": "academy1-project",
+      "rel": "software-development/academy1-project/SKILL.md",
+      "description": "Use when working in the academy1 Laravel project.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "agent-docs-audit",
+      "category": "software-development",
+      "frontmatter_name": "agent-docs-audit",
+      "rel": "software-development/agent-docs-audit/SKILL.md",
+      "description": "Audit AGENTS.md/CLAUDE.md against real code.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "codebase-inspection",
+      "category": "software-development",
+      "frontmatter_name": "codebase-inspection",
+      "rel": "software-development/codebase-inspection/SKILL.md",
+      "description": "Inspect codebases w/ pygount: LOC, languages, ratios.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "dev-server-lifecycle",
+      "category": "software-development",
+      "frontmatter_name": "dev-server-lifecycle",
+      "rel": "software-development/dev-server-lifecycle/SKILL.md",
+      "description": "Start, restart, relocate a web dev server safely.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "docs-claims-audit",
+      "category": "software-development",
+      "frontmatter_name": "docs-claims-audit",
+      "rel": "software-development/docs-claims-audit/SKILL.md",
+      "description": "Audit project docs against recent commits.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "dogfood",
+      "category": "software-development",
+      "frontmatter_name": "dogfood",
+      "rel": "software-development/dogfood/SKILL.md",
+      "description": "Exploratory QA of web apps: find bugs, evidence, reports.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "github-discussions",
+      "category": "software-development",
+      "frontmatter_name": "github-discussions",
+      "rel": "software-development/github-discussions/SKILL.md",
+      "description": "Use when posting or reading GitHub Discussions.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "github",
+      "category": "software-development",
+      "frontmatter_name": "github",
+      "rel": "software-development/github/SKILL.md",
+      "description": "GitHub via gh CLI: PRs, issues, reviews, repos, auth.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "hermes-agent-skill-authoring",
+      "category": "software-development",
+      "frontmatter_name": "hermes-agent-skill-authoring",
+      "rel": "software-development/hermes-agent-skill-authoring/SKILL.md",
+      "description": "Author in-repo SKILL.md files: frontmatter and structure.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "improve-workflows",
+      "category": "software-development",
+      "frontmatter_name": "improve-workflows",
+      "rel": "software-development/improve-workflows/SKILL.md",
+      "description": "Audit plan-writing and issue registration workflows.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "inspecting-hermes-desktop-dom",
+      "category": "software-development",
+      "frontmatter_name": "inspecting-hermes-desktop-dom",
+      "rel": "software-development/inspecting-hermes-desktop-dom/SKILL.md",
+      "description": "Read the live Hermes desktop DOM/CSS over CDP.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "laravel-patterns",
+      "category": "software-development",
+      "frontmatter_name": "laravel-patterns",
+      "rel": "software-development/laravel-patterns/SKILL.md",
+      "description": "Laravel pitfalls: model events, cache batching, factories.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "node-inspect-debugger",
+      "category": "software-development",
+      "frontmatter_name": "node-inspect-debugger",
+      "rel": "software-development/node-inspect-debugger/SKILL.md",
+      "description": "Debug Node.js via --inspect + Chrome DevTools Protocol CLI.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "python-debugpy",
+      "category": "software-development",
+      "frontmatter_name": "python-debugpy",
+      "rel": "software-development/python-debugpy/SKILL.md",
+      "description": "Debug Python: pdb REPL + debugpy remote (DAP).",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "read-the-damn-docs",
+      "category": "software-development",
+      "frontmatter_name": "read-the-damn-docs",
+      "rel": "software-development/read-the-damn-docs/SKILL.md",
+      "description": "Read official docs before using third-party APIs or libs.",
+      "platforms": [],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "requesting-code-review",
+      "category": "software-development",
+      "frontmatter_name": "requesting-code-review",
+      "rel": "software-development/requesting-code-review/SKILL.md",
+      "description": "Pre-commit review: security scan, quality gates, auto-fix.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "simplify-code",
+      "category": "software-development",
+      "frontmatter_name": "simplify-code",
+      "rel": "software-development/simplify-code/SKILL.md",
+      "description": "Parallel 4-agent cleanup of recent code changes.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "spike",
+      "category": "software-development",
+      "frontmatter_name": "spike",
+      "rel": "software-development/spike/SKILL.md",
+      "description": "Throwaway experiments to validate an idea before build.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "systematic-debugging",
+      "category": "software-development",
+      "frontmatter_name": "systematic-debugging",
+      "rel": "software-development/systematic-debugging/SKILL.md",
+      "description": "4-phase root cause debugging: understand bugs before fixing.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "test-driven-development",
+      "category": "software-development",
+      "frontmatter_name": "test-driven-development",
+      "rel": "software-development/test-driven-development/SKILL.md",
+      "description": "TDD: enforce RED-GREEN-REFACTOR, tests before code.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    },
+    {
+      "skill_name": "blocked-page-recovery",
+      "category": "web",
+      "frontmatter_name": "blocked-page-recovery",
+      "rel": "web/blocked-page-recovery/SKILL.md",
+      "description": "Use when a fetch fails: 403/429, paywall, WAF, bot wall.",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": [],
+        "session_platforms": []
+      },
+      "requires_apps": [],
+      "environments": []
+    }
+  ]
+}
