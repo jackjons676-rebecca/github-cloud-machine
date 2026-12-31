@@ -25,24 +25,24 @@
       "schedule_display": "every 30m",
       "repeat": {
         "times": null,
-        "completed": 51
+        "completed": 61
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-12-28T17:43:44.279716+00:00",
-      "next_run_at": "2026-12-31T10:10:49.402371+00:00",
-      "last_run_at": "2026-12-31T09:40:49.402371+00:00",
+      "next_run_at": "2026-12-31T18:56:35.598727+00:00",
+      "last_run_at": "2026-12-31T18:26:35.598727+00:00",
       "last_status": "error",
       "last_error": "RuntimeError: HTTP 400: [400]: {\"error\":{\"type\":\"server_error\",\"message\":\"Upstream request failed: Model is unavailable.\"}}",
       "last_delivery_error": null,
       "last_delivery_unverified": null,
       "last_failure": {
-        "at": "2026-12-31T09:40:49.402371+00:00",
+        "at": "2026-12-31T18:26:35.598727+00:00",
         "detail": "RuntimeError: HTTP 400: [400]: {\"error\":{\"type\":\"server_error\",\"message\":\"Upstream request failed: Model is unavailable.\"}}"
       },
-      "failure_streak": 6,
+      "failure_streak": 16,
       "deliver": "origin",
       "origin": {
         "platform": "telegram",
@@ -58,17 +58,17 @@
       ],
       "workdir": "/home/runner/workspace",
       "last_dispatch": {
-        "scheduled_at": "2026-12-31T09:39:49.399539+00:00",
-        "dispatched_at": "2026-12-31T09:40:43.216602+00:00",
-        "lateness_seconds": 53.8,
+        "scheduled_at": "2026-12-31T18:25:35.578354+00:00",
+        "dispatched_at": "2026-12-31T18:26:29.544178+00:00",
+        "lateness_seconds": 54.0,
         "kind": "on_time"
       },
       "fire_claim": null,
       "last_run_silent": false,
       "canonical_completions": [
-        "a9e5a8bd2b474a77a0d918688cf9d088"
+        "a4b1093cdfa047c4a913d7c282fd9897"
       ]
     }
   ],
-  "updated_at": "2026-12-31T09:40:49.402672+00:00"
+  "updated_at": "2026-12-31T18:26:35.598996+00:00"
 }
