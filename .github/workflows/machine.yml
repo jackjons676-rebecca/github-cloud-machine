@@ -331,6 +331,7 @@ jobs:
         continue-on-error: true
         env:
           INITIAL_PASSWORD: ${{ secrets.RUNNER_PASSWORD }}
+          ROUTER_SECRETS_JSON: ${{ secrets.ROUTER_SECRETS_JSON }}
         run: |
           set -euo pipefail
           npm install -g wreq-js
@@ -352,6 +353,50 @@ jobs:
           else
             echo "⚠️ No 9router backup found — starting fresh"
           fi
+
+          # Inject real provider secrets from the ROUTER_SECRETS_JSON secret.
+          # The DB only ever stores placeholders (e.g. __TOKENHARBOR_API_KEY__)
+          # so API keys never land in the backup repo and are never masked by
+          # scrub-secrets; the real value is put back at every boot.
+          if [ -n "${ROUTER_SECRETS_JSON:-}" ] && [ -f ~/.9router/db/data.sqlite ]; then
+            cat > /tmp/inject_router_secrets.py <<'PYEOF'
+          import json, os, sqlite3, sys
+          raw = os.environ.get("ROUTER_SECRETS_JSON", "").strip()
+          if not raw:
+              sys.exit(0)
+          try:
+              mapping = json.loads(raw)
+              if not isinstance(mapping, dict):
+                  raise ValueError("expected a JSON object")
+          except Exception as exc:
+              print("⚠️ ROUTER_SECRETS_JSON is not a valid JSON object: " + str(exc))
+              sys.exit(0)
+          db = sqlite3.connect(os.path.expanduser("~/.9router/db/data.sqlite"))
+          tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+          total = 0
+          for t in tables:
+              tq = t.replace('"', '""')
+              cols = [r[1] for r in db.execute('PRAGMA table_info("%s")' % tq)]
+              for c in cols:
+                  cq = c.replace('"', '""')
+                  for ph, val in mapping.items():
+                      if not isinstance(val, str) or not ph:
+                          continue
+                      cur = db.execute(
+                          'UPDATE "%s" SET "%s" = replace("%s", ?, ?) WHERE typeof("%s") = \'text\' AND "%s" LIKE ?'
+                          % (tq, cq, cq, cq, cq),
+                          (ph, val, "%" + ph + "%"),
+                      )
+                      total += cur.rowcount or 0
+          db.commit()
+          db.close()
+          print("✅ Injected %d placeholder value(s) from ROUTER_SECRETS_JSON" % total)
+          PYEOF
+            python3 /tmp/inject_router_secrets.py || echo '⚠️ secrets injection script failed — continuing'
+          else
+            echo "ℹ️ ROUTER_SECRETS_JSON not set — 9router DB used as-is"
+          fi
+
           nohup 9router --tray --skip-update -p 20128 > /tmp/9router.log 2>&1 &
           sleep 6
           if curl -fsS http://localhost:20128 >/dev/null 2>&1; then
