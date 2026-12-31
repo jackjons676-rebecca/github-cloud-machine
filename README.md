@@ -82,6 +82,7 @@ Fork این ریپو  ──►  Actions → machine (cron هر ۶ ساعت / د
 | `TELEGRAM_BOT_TOKEN` | تک‌ماشینی | جایگزین `TELEGRAM_BOT_TOKEN_1`؛ **فقط برای ماشین ۱** استفاده می‌شود تا ماشین‌های دیگر با آن تداخل نکنند. |
 | `MY_PAT` | توصیه‌شده | Personal Access Token با دسترسی `repo` + `workflow` (classic) **از حسابی که مالک همین ریپوی فورک‌شده است** (یا دسترسی write دارد). برای push بکاپ‌ها، خواندن متغیر `MACHINE_STOP` (خاموشی تمیز)، کلون پروژه خصوصی و GitHub MCP در Hermes. اگر نباشد — یا متعلق به حساب دیگری باشد که فقط `pull` دارد — workflow برای push/خواندن پرچم‌ها خودکار به `GITHUB_TOKEN` برمی‌گردد (push کار می‌کند ولی خاموشی تمیز ممکن است به cancel تبدیل شود). |
 | `TAILSCALE_API_KEY` | اختیاری | API key از **Tailscale → Settings → API keys**. برای پاک کردن نودهای جامانده با نام تکراری (`<name>` یا `<name>-<عدد>`). |
+| `ROUTER_SECRETS_JSON` | اختیاری | نگاشت JSON از placeholder به کلید واقعی برای providerهای 9Router، مثل `{"__TOKENHARBOR_API_KEY__":"sk-..."}`. در داشبورد 9Router (فیلد API Key) به‌جای کلید واقعی همان placeholder را بگذار؛ هر بوت بعد از restore، مقدار واقعی توی `~/.9router/db/data.sqlite` جایگزین placeholder می‌شود. این‌طور کلید نه در بکاپ عمومی ذخیره می‌شود و نه توسط `scrub-secrets` ماسک می‌شود. |
 
 نکته‌ها:
 - سکرت‌ها هیچ‌وقت در ریپو commit نمی‌شوند؛ در بوت به `~/.hermes/.env` و env وار می‌شوند.
@@ -205,6 +206,15 @@ t≈+300m    خروج از حلقه → بکاپ (۱–۳ دقیقه) → Tailsc
 14. **Tailscale Logout** (`if: always()`) — آزاد کردن نام ماشین برای اجرای بعدی.
 
 ---
+
+### کلید API پروایدرهای 9Router بدون ذخیره در بکاپ (ROUTER_SECRETS_JSON)
+
+چون ریپو عمومی است و `scrub-secrets` هم رشته‌های شبیه توکن (مثل `sk-...`) را در بکاپ ماسک می‌کند، کلید API پروایدرها را مستقیم در دیتابیس 9Router ذخیره نکن. روش:
+
+1. در سکرت‌های ریپو (`Settings → Secrets`) یک سکرت به نام `ROUTER_SECRETS_JSON` بساز؛ مقدارش یک شیء JSON است: `{"__TOKENHARBOR_API_KEY__":"<کلید واقعی>"}` (برای هر provider یک جفت placeholder/کلید).
+2. در داشبورد 9Router (صفحه ساخت/ویرایش آن provider) در فیلد API Key، همان **placeholder** را بنویس (مثلاً `__TOKENHARBOR_API_KEY__`) و ذخیره کن.
+3. از این به بعد هر بوت، بعد از restore دیتابیس (مرحله ۱۰)، اسکریپت `inject_router_secrets.py` همه‌جا در جدول‌های متنی دیتابیس (از جمله `providerConnections.data`) placeholder را با مقدار واقعی جایگزین می‌کند و بعد 9Router اجرا می‌شود.
+4. در بکاپ بعدی هم فقط همان placeholder در دیتابیس می‌ماند (نه کلید واقعی و نه نسخه ماسک‌شده) → هم امن است هم در بوت بعدی درست کار می‌کند.
 
 ### پروژه Laravel (اجرای خودکار روی پورت ۸۰۰۰)
 
@@ -342,6 +352,7 @@ README.md
 - **`MANUAL_STOP`:** خاموشی دستی از اپ این پرچم را `1` می‌کند؛ اجراهای `schedule` تا Start دستی ماشین نمی‌سازند (اجرای دستی/workflow_dispatch پرچم را صفر می‌کند).
 - **پرچم‌های خاموشی run-id محور:** `MACHINE_STOP` (کل فلیت) و `MACHINE_STOP_<n>` (تک‌ماشین) مقدارشان id اجرای هدف است (`github.run_id`)؛ مقدار قدیمی روی اجرای بعدی بی‌اثر است. اپ دکمه «خاموش کردن» تکی روی هر کارت ماشین دارد.
 - **اجرای خودکار Laravel (مرحله 11b):** اگر پروژه `artisan` داشته باشد: `.env` از مثال + override دیتابیس/ردیس، `composer install`، `npm install && npm run build`، `APP_KEY` پایدار در `~/data/.laravel_app_key`، restore dump یا `migrate --seed`، `php artisan serve` روی `:8000`. بکاپ `mysqldump` در `machines/<name>/db/mysql-app.sql.gz`.
+- **تزریق کلیدهای 9Router از سکرت (`ROUTER_SECRETS_JSON`):** مرحله ۱۰ بعد از restore و قبل از استارت 9Router، placeholderها را در دیتابیس با مقادیر واقعی از سکرت جایگزین می‌کند (اسکریپت پایتون، روی همه جدول‌ها/ستون‌های متنی)؛ بکاپ فقط placeholder را نگه می‌دارد (نه لو می‌رود، نه ماسک می‌شود).
 - **بکاپ WAL-safe برای 9Router:** نصب `sqlite3` در مرحله ۲؛ در مرحله ۱۳ به‌جای `cp` ساده: `PRAGMA wal_checkpoint(TRUNCATE); VACUUM INTO ...` (با fallback)؛ در مرحله ۱۰ هنگام restore پاک‌کردن `-wal`/`-shm` قدیمی. اینطور تغییرات کمبو/تنظیمات 9Router که چند لحظه قبل از خاموشی انجام شده از دست نمی‌رود.
 - **seed کمبو:** کمبوی `code` در `seed/9router/data.sqlite` به ۱۳ مدل رایگان `oc` به‌روز شد (همان لیست سفارشی box-1؛ بدون دو مدل disabled).
 - **Fallback توکن بکاپ:** اگر push با `MY_PAT` رد شود (مثلاً `MY_PAT` مال حساب دیگری است)، خودکار به `GITHUB_TOKEN` (`contents: write`) سوییچ می‌شود.
