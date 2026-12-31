@@ -129,7 +129,7 @@ jobs:
             echo "❌ RUNNER_PASSWORD secret is not set"; exit 1
           fi
           sudo apt-get update -qq
-          sudo apt-get install -y -qq openssh-server rsync default-mysql-client
+          sudo apt-get install -y -qq openssh-server rsync default-mysql-client sqlite3
           echo "runner:$RUNNER_PASSWORD" | sudo chpasswd
           sudo sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
           sudo sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
@@ -345,6 +345,8 @@ jobs:
           SRC="machines/$MACHINE_NAME/9router/data.sqlite"
           [ -f "$SRC" ] || SRC="seed/9router/data.sqlite"
           if [ -f "$SRC" ]; then
+            # remove any leftover WAL/SHM from a previous boot before restoring
+            rm -f ~/.9router/db/data.sqlite-wal ~/.9router/db/data.sqlite-shm
             cp "$SRC" ~/.9router/db/data.sqlite
             echo "✅ Restored 9router data.sqlite from $SRC"
           else
@@ -609,11 +611,20 @@ jobs:
           rm -f "$DEST"/hermes/cron/.*.lock "$DEST"/hermes/memories/*.lock "$DEST"/hermes/gateway_state.json 2>/dev/null || true
           echo "✅ Copied hermes state → $DEST/hermes/"
 
-          # 2. 9router database
+          # 2. 9router database — 9Router runs SQLite in WAL mode, so recent
+          #    writes (e.g. a combo edited minutes ago) can still live in
+          #    data.sqlite-wal. A plain copy of data.sqlite can silently miss
+          #    them and the next boot looks "reverted to default". Checkpoint
+          #    the WAL and VACUUM INTO a clean single-file snapshot instead.
           mkdir -p "$DEST/9router"
+          rm -f "$DEST/9router/data.sqlite"
           if [ -f ~/.9router/db/data.sqlite ]; then
-            cp ~/.9router/db/data.sqlite "$DEST/9router/data.sqlite"
-            echo '✅ Copied 9router data.sqlite'
+            if sqlite3 ~/.9router/db/data.sqlite "PRAGMA wal_checkpoint(TRUNCATE); VACUUM INTO '$PWD/$DEST/9router/data.sqlite';" 2>/dev/null && [ -s "$DEST/9router/data.sqlite" ]; then
+              echo '✅ Backed up 9router data.sqlite (WAL-safe VACUUM INTO)'
+            else
+              cp ~/.9router/db/data.sqlite "$DEST/9router/data.sqlite"
+              echo '⚠️ WAL-safe snapshot failed — plain copy used (last-second WAL writes may be missing)'
+            fi
           fi
 
           # 3. ~/data folder (excludes re-installable/huge dirs, per-file 50MB,
