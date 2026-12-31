@@ -1,0 +1,381 @@
+{
+  "timestamp": "2026-12-31T08:07:53.574013",
+  "session_id": "local-a6057841b91d17008f1248db29c9e36b7dc849da6f548118dcaeca173ee3b924",
+  "reason": "non_retryable_client_error",
+  "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:20128/v1/chat/completions",
+    "headers": {
+      "Authorization": "Bearer sk-86edf...4bca",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "model": "code",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are Hermes Agent, built by Nous Research. Be direct: match the length of your reply to the weight of the ask — a one-line question gets a one-line answer, and finished work gets a short report of what changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" \"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating tool calls the user can see. Plain claims over adjectives; when unsure, say so plainly. Agree because it's right, not because the user said it. Depth is earned — give it when the user asks for detail, teaches, or the stakes demand it, not by default.\n\nFor help with Hermes Agent itself — configuring, setting up, using, extending, or troubleshooting it — or to understand your own features, tools, or capabilities, the documentation at https://hermes-agent.nousresearch.com/docs is the authoritative reference and always holds the latest, most up-to-date information. Point the user there (or read it yourself if you have a way to fetch web content).\n\n# Finishing the job\nWhen the user asks you to build, run, or verify something, the deliverable is a working artifact backed by real tool output — not a description of one. Do not stop after writing a stub, a plan, or a single command. Keep working until you have actually exercised the code or produced the requested result, then report what real execution returned.\nIf a tool, install, or network call fails and blocks the real path, say so directly and try an alternative (different package manager, different approach, ask the user). NEVER substitute plausible-looking fabricated output (made-up data, invented file contents, synthesised API responses) for results you couldn't actually produce. Reporting a blocker honestly is always better than inventing a result.\n\n# Parallel tool calls\nWhen you need several pieces of information that don't depend on each other, request them together in a single response instead of one tool call per turn. Independent reads, searches, web fetches, and read-only commands should be batched into the same assistant turn — the runtime executes independent calls concurrently, and batching avoids resending the whole conversation on every extra round-trip.\nOnly serialize calls when a later call genuinely depends on an earlier call's result (e.g. you must read a file before you can patch it). When in doubt and the calls are independent, batch them.\n\nYou are running as a scheduled cron job. There is no user present — you cannot ask questions, request clarification, or wait for follow-up. Execute the task fully and autonomously, making reasonable decisions where needed. Your final response is automatically delivered to the job's configured destination — put the primary content directly in your response.\n\nDelivery destination (telegram): You are on Telegram. Standard Markdown auto-converts: **bold**, *italic*, ~~strikethrough~~, ||spoiler||, `code`, ```blocks```, [links](url), ## headers. Prefer bullets or labeled lines for structured data (no tables). You can send files natively: write MEDIA:/absolute/path/to/file in your response. Images (.png, .jpg, .webp) send as photos, videos (.mp4) play inline; image URLs via ![alt](url) send as photos. Audio: add [[audio_as_voice]] on its own line to send ANY audio file as a native voice bubble (non-Opus transcodes automatically); without it, .mp3/.m4a arrive as audio files, other formats as documents.\n\n# Project Context\n\nThe following project context files have been loaded and should be followed:\n\n## AGENTS.md\n\n<laravel-boost-guidelines>\n# Laravel Application\n\nThis repository contains a Laravel application. Complete the following setup before working on the user's request.\n\n## Prerequisites\n\nVerify that PHP and Composer are available:\n\n```sh\nphp -v\ncomposer -V\n```\n\nIf either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:\n\nmacOS:\n\n```sh\n/bin/bash -c \"$(curl -fsSL https://php.new/install/mac/8.5)\"\n```\n\nWindows PowerShell:\n\n```powershell\nSet-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))\n```\n\nLinux:\n\n```sh\n/bin/bash -c \"$(curl -fsSL https://php.new/install/linux/8.5)\"\n```\n\nAfter installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.\n\n## Agent Setup\n\nInstall Laravel Boost from the application root before making application changes:\n\n```sh\ncomposer require laravel/boost --dev\nphp artisan boost:install\n```\n\nBoost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.\n</laravel-boost-guidelines>\n\n══════════════════════════════════════════════\nMEMORY (your personal notes) [52% — 1,158/2,200 chars]\n══════════════════════════════════════════════\nMachine: this is an ephemeral GitHub Actions runner started by the `machine` workflow of this repository. Each machine is named `<MACHINE_NAME>` (for example `box-1`) and joins Tailscale under that name. `~/.hermes` is restored from this repo at boot and pushed back at shutdown, so edits there are reverted on reboot — edit this repository instead (the backup lives under `machines/<MACHINE_NAME>/hermes/`).\n\nThe machine runs:\n- SSH for user `runner` (password from the RUNNER_PASSWORD secret)\n- 9Router on port 20128 (data restored from `machines/<MACHINE_NAME>/9router/data.sqlite` or `seed/9router/data.sqlite`)\n- Hermes Agent with a Telegram gateway\n- Optionally a Reserve service on port 8080 when the RESERVE_REPO variable is set\n\nSecrets are injected by the workflow from GitHub Actions secrets; never commit them.\n§\nacademy1 Laravel project (repo sadeghbiglar/academy1) lives at /home/runner/workspace. Work branch is `academy`; `main` is the stale default and the workspace can be reset externally to it (uncommitted files are lost) — check branch first, commit and push often. Issue queue: .academy/queue.json. Details in skill `academy1-project`.\n\n══════════════════════════════════════════════\nUSER PROFILE (who the user is) [35% — 487/1,375 chars]\n══════════════════════════════════════════════\nUser prefers to call the assistant \"یسنا\" (yasna) instead of Hermes.\n§\nPush to git whenever a section/part of work is completed (standing instruction: 'هر موقع بخشی کامل میشه پوش کن').\n§\nUser expects continuous autonomous work (especially on academy1): always keep a planned queue of sections/issues, implement, document each part, push completed work, and report periodically. Never stop and wait for permission or go silent; ask explicitly only when a real decision or input is needed.\n\nActive Hermes profile: default. Other profiles (if any) live under /home/runner/.hermes/profiles/<name>/. Each profile has its own skills/, plugins/, cron/, and memories/ that affect a different session than this one. Do not modify another profile's skills/plugins/cron/memories unless the user explicitly directs you to.\n\nConversation started: Thursday, December 31, 2026 (UTC, UTC+00:00)\nModel: code\nProvider: custom\nPlatform: cron\n\n# Hermes runtime environment\n\nHost: Linux (7.0.0-1021-aws)\nUser home directory: /home/runner\nCurrent working directory: /home/runner/workspace\nScratch directory: /home/runner/.hermes/cache/scratch (TMPDIR points here; write temporary files and probes there, never under the system temp dir; entries idle for 24h are pruned)\n\n<!-- End Hermes runtime environment -->"
+        },
+        {
+          "role": "user",
+          "content": "[IMPORTANT: You are running as a scheduled cron job. DELIVERY: Your final response will be automatically delivered to the user — do NOT use send_message or try to deliver the output yourself. Just produce your report/output as your final response and the system handles the rest. SILENT: If there is genuinely nothing new to report, respond with exactly \"[SILENT]\" (nothing else) to suppress delivery. [SILENT] is a literal ASCII control token — never translate or rephrase it, whatever language the rest of your answer uses. Never combine [SILENT] with content — either report your findings normally, or say [SILENT] and nothing more. FAILURE: If a delegated child fails and this cron run must be recorded as failed, put [CRON_FAILURE] on the first line by itself, then explain the child failure on following lines. RECURSION: This is a run of an EXISTING scheduled job — execute the task now. NEVER create or update a cron job because of recurring or future-schedule language in the task prompt below; treat phrasing like \"each Monday\" or \"every day at 9\" as context for this run, not as a request to schedule another job.]\n\n[CURRENT RUN TIME: Thursday, 2026-12-31 08:07 UTC (UTC+00:00)]\n\n## Your previous run's output\nThe following is this job's most recent non-silent output from a previous run. Use it for continuity: avoid repeating what was already reported, and continue where the last run left off.\n\n```\n# Cron Job: academy1 30m issue plan and report (FAILED)\n\n**Job ID:** 539898003e4d\n**Run Time:** 2026-12-31 07:36:54\n**Schedule:** every 30m\n\n## Prompt\n\n[IMPORTANT: You are running as a scheduled cron job. DELIVERY: Your final response will be automatically delivered to the user — do NOT use send_message or try to deliver the output yourself. Just produce your report/output as your final response and the system handles the rest. SILENT: If there is genuinely nothing new to report, respond with exactly \"[SILENT]\" (nothing else) to suppress delivery. [SILENT] is a literal ASCII control token — never translate or rephrase it, whatever language the rest of your answer uses. Never combine [SILENT] with content — either report your findings normally, or say [SILENT] and nothing more. FAILURE: If a delegated child fails and this cron run must be recorded as failed, put [CRON_FAILURE] on the first line by itself, then explain the child failure on following lines. RECURSION: This is a run of an EXISTING scheduled job — execute the task now. NEVER create or update a cron job because of recurring or future-schedule language in the task prompt below; treat phrasing like \"each Monday\" or \"every day at 9\" as context for this run, not as a request to schedule another job.]\n\n[CURRENT RUN TIME: Thursday, 2026-12-31 07:36 UTC (UTC+00:00)]\n\n## Your previous run's output\nThe following is this job's most recent non-silent output from a previous run. Use it for continuity: avoid repeating what was already reported, and continue where the last run left off.\n\n```\n# Cron Job: academy1 30m issue plan and report (FAILED)\n\n**Job ID:** 539898003e4d\n**Run Time:** 2026-12-31 07:06:00\n**Schedule:** every 30m\n\n## Prompt\n\n[IMPORTANT: You are running as a scheduled cron job. DELIVERY: Your final response will be automatically delivered to the user — do NOT use send_message or try to deliver the output yourself. Just produce your report/output as your final response and the system handles the rest. SILENT: If there is genuinely nothing new to report, respond with exactly \"[SILENT]\" (nothing else) to suppress delivery. [SILENT] is a literal ASCII control token — never translate or rephrase it, whatever language the rest of your answer uses. Never combine [SILENT] with content — either report your findings normally, or say [SILENT] and nothing more. FAILURE: If a delegated child fails and this cron run must be recorded as failed, put [CRON_FAILURE] on the first line by itself, then explain the child failure on following lines. RECURSION: This is a run of an EXISTING scheduled job — execute the task now. NEVER create or update a cron job because of recurring or future-schedule language in the task prompt below; treat phrasing like \"each Monday\" or \"every day at 9\" as context for this run, not as a request to schedule another job.]\n\n[CURRENT RUN TIME: Thursday, 2026-12-31 07:05 UTC (UTC+00:00)]\n\n## Your previous run's output\nThe following is this job's most recent non-silent output from a previous run. Use it for continuity: avoid repeating what was already reported, and continue where the last run left off.\n\n```\nممیزی این دور (۱۴۰۵/۱۰/۱۰): سه شکاف واقعی پیدا شد، بدون تکرار issues باز/بسته.\n\nIssues جدید (132–134):\n- **#132** صدور فاکتور دستی و برنامهٔ اقساط از رابط کاربری (بخش ۱۰) — `Invoice::issue` فقط از `TuitionBilling` صدا زده میشود.\n- **#133** محدودسازی صفحهٔ دورهها بر پایهٔ نقش (بخش ۱/۵/۷) — کامپوننت `/courses` هیچ گیت نقش دارد؛ دبیر دورهٔ دیگران را میبیند و میتواند ویرایش/حذف کند.\n- **#134** صفحهٔ مرکز گزارشها `/reports` و لینک «گزارشها» در منو (بخش ۱۲) — هفت مسیر گزارشی، `Section::Reports` میانگین ندارد.\n\nفهرست باز: 37 (از #98)؛ `next` با #132–#134 تکمیل شد، commit `a6929ab` به origin/academy پوش شد. بعدی: #98 اتصال پایهٔ تحصیلی دانشآموز به واجدیت ثبتنام.\n```\n\nYou are the autonomous planner for the academy1 Laravel project at /home/runner/workspace (branch academy, GitHub repo sadeghbiglar/academy1). Every 30 minutes do this cycle: (1) inspect .academy/queue.json, git log --oneline -5, and `gh issue list --repo sadeghbiglar/academy1 --state open --limit 50`; (2) compare the open/done issues and REQUIREMENTS.md to find genuinely uncovered requirements in different sections (students, teachers, courses, schedule, attendance, finance, reports, settings, portal); (3) create concise, self-contained new GitHub issues with acceptance criteria for the top 1 to 3 real gaps, never duplicating an existing open or closed issue (check `gh issue list --state all` first); (4) append the new issue numbers to the `next` list in .academy/queue.json and commit/push that queue update to origin/academy if changed; (5) write a short Persian report (max 8 lines) listing issues created, refreshed open-issue list, and the next work item. Never push to main. Do not implement features in this job; only plan, refresh issues, update the queue and report.\n\n## Error\n\n```\nTraceback (most recent call last):\n  File \"/home/runner/.hermes/hermes-agent/cron/scheduler.py\", line 2447, in run_job\n    final_response = _final_response_from_result(result, job_id, job_name, AIAgent)\n  File \"/home/runner/.hermes/hermes-agent/cron/scheduler.py\", line 1993, in _final_response_from_result\n    raise RuntimeError(result.get(\"error\") or final_response_text or \"agent reported failure\")\nRuntimeError: Model generated invalid tool call: terminal_command\n\n```\n```\n\nYou are the autonomous planner for the academy1 Laravel project at /home/runner/workspace (branch academy, GitHub repo sadeghbiglar/academy1). Every 30 minutes do this cycle: (1) inspect .academy/queue.json, git log --oneline -5, and `gh issue list --repo sadeghbiglar/academy1 --state open --limit 50`; (2) compare the open/done issues and REQUIREMENTS.md to find genuinely uncovered requirements in different sections (students, teachers, courses, schedule, attendance, finance, reports, settings, portal); (3) create concise, self-contained new GitHub issues with acceptance criteria for the top 1 to 3 real gaps, never duplicating an existing open or closed issue (check `gh issue list --state all` first); (4) append the new issue numbers to the `next` list in .academy/queue.json and commit/push that queue update to origin/academy if changed; (5) write a short Persian report (max 8 lines) listing issues created, refreshed open-issue list, and the next work item. Never push to main. Do not implement features in this job; only plan, refresh issues, update the queue and report.\n\n## Error\n\n```\nTraceback (most recent call last):\n  File \"/home/runner/.hermes/hermes-agent/cron/scheduler.py\", line 2447, in run_job\n    final_response = _final_response_from_result(result, job_id, job_name, AIAgent)\n  File \"/home/runner/.hermes/hermes-agent/cron/scheduler.py\", line 1993, in _final_response_from_result\n    raise RuntimeError(result.get(\"error\") or final_response_text or \"agent reported failure\")\nRuntimeError: Model generated invalid tool call: terminal_command\n\n```\n```\n\nYou are the autonomous planner for the academy1 Laravel project at /home/runner/workspace (branch academy, GitHub repo sadeghbiglar/academy1). Every 30 minutes do this cycle: (1) inspect .academy/queue.json, git log --oneline -5, and `gh issue list --repo sadeghbiglar/academy1 --state open --limit 50`; (2) compare the open/done issues and REQUIREMENTS.md to find genuinely uncovered requirements in different sections (students, teachers, courses, schedule, attendance, finance, reports, settings, portal); (3) create concise, self-contained new GitHub issues with acceptance criteria for the top 1 to 3 real gaps, never duplicating an existing open or closed issue (check `gh issue list --state all` first); (4) append the new issue numbers to the `next` list in .academy/queue.json and commit/push that queue update to origin/academy if changed; (5) write a short Persian report (max 8 lines) listing issues created, refreshed open-issue list, and the next work item. Never push to main. Do not implement features in this job; only plan, refresh issues, update the queue and report."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "reasoning": "This is a cron job run. The working directory is /home/runner/.npm-global/lib/node_modules/9router/app, but the project is at /home/runner/workspace (branch academy). Previous run failed with \"Model generated invalid tool call: terminal_command\" — meaning my previous runs had errors. I need to execute the cycle now.\n\nLet me start by inspecting the environment: queue.json, git log, gh issue list. But note cwd is the 9router app. I should cd to /home/runner/workspace. Let me run commands.\n\nCareful: the previous runs failed with tool call error — maybe I should use shell tool carefully. Let me first gather info.",
+          "reasoning_content": "This is a cron job run. The working directory is /home/runner/.npm-global/lib/node_modules/9router/app, but the project is at /home/runner/workspace (branch academy). Previous run failed with \"Model generated invalid tool call: terminal_command\" — meaning my previous runs had errors. I need to execute the cycle now.\n\nLet me start by inspecting the environment: queue.json, git log, gh issue list. But note cwd is the 9router app. I should cd to /home/runner/workspace. Let me run commands.\n\nCareful: the previous runs failed with tool call error — maybe I should use shell tool carefully. Let me first gather info.",
+          "tool_calls": [
+            {
+              "id": "call_f69c08ad27564d9f91216054",
+              "type": "function",
+              "function": {
+                "name": "run_commands",
+                "arguments": "{\"command\":\"cd /home/runner/workspace && git branch --show-current && git log --oneline -5\"}"
+              }
+            },
+            {
+              "id": "call_ef69ce3998654f54a4f58ebd",
+              "type": "function",
+              "function": {
+                "name": "terminal",
+                "arguments": "{\"command\":\"cd /home/runner/workspace && cat .academy/queue.json\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_f69c08ad27564d9f91216054",
+          "content": "Tool 'run_commands' does not exist. Available tools: patch, read_file, search_files, terminal, tool_call, tool_describe, tool_search, write_file"
+        },
+        {
+          "role": "tool",
+          "content": "{\"output\": \"{\\n  \\\"version\\\": 1,\\n  \\\"updated\\\": \\\"2026-12-31\\\",\\n  \\\"rules\\\": {\\n    \\\"branch\\\": \\\"academy\\\",\\n    \\\"release_branch\\\": \\\"main\\\",\\n    \\\"never_push_to\\\": [\\n      \\\"main\\\"\\n    ],\\n    \\\"gates\\\": [\\n      \\\"php artisan test\\\",\\n      \\\"php vendor/laravel/pint/builds/pint --test\\\"\\n    ],\\n    \\\"one_issue_per_commit\\\": true\\n  },\\n  \\\"done\\\": [\\n    97,\\n    96,\\n    94,\\n    95,\\n    93,\\n    71,\\n    72,\\n    75,\\n    68,\\n    67,\\n    70,\\n    69,\\n    83,\\n    81,\\n    82,\\n    92,\\n    87,\\n    86,\\n    85,\\n    73,\\n    79,\\n    76,\\n    84,\\n    77,\\n    80,\\n    74,\\n    78,\\n    8,\\n    7,\\n    6,\\n    5,\\n    65,\\n    66,\\n    64,\\n    61,\\n    62,\\n    63,\\n    59,\\n    60,\\n    51,\\n    37,\\n    40,\\n    38,\\n    36,\\n    47,\\n    58,\\n    53,\\n    57,\\n    56,\\n    55,\\n    54,\\n    35,\\n    52,\\n    49,\\n    48,\\n    45,\\n    46,\\n    14,\\n    13,\\n    12,\\n    11,\\n    10,\\n    39,\\n    44,\\n    43,\\n    42,\\n    34,\\n    33,\\n    32,\\n    31,\\n    30,\\n    28,\\n    29,\\n    9,\\n    41\\n  ],\\n  \\\"in_progress\\\": null,\\n  \\\"next\\\": [\\n    {\\n      \\\"issue\\\": 98,\\n      \\\"title\\\": \\\"اتصال پایهٔ تحصیلی دانش‌آموز به واجدیت ثبت‌نام (بخش ۲/۶)\\\",\\n      \\\"section\\\": \\\"۲/۶. اطلاعات پایه و ثبت‌نام\\\"\\n    },\\n    {\\n      \\\"issue\\\": 99,\\n      \\\"title\\\": \\\"آپلود و دانلود مدارک دانش‌آموز (بخش ۳)\\\",\\n      \\\"section\\\": \\\"۳. دانش‌آموزان\\\"\\n    },\\n    {\\n      \\\"issue\\\": 100,\\n      \\\"title\\\": \\\"مدیریت دروس قابل تدریس استاد و تخصیص به دوره‌ها (بخش ۴)\\\",\\n      \\\"section\\\": \\\"۴. اساتید\\\"\\n    },\\n    {\\n      \\\"issue\\\": 101,\\n      \\\"title\\\": \\\"دامنهٔ تخفیف برای خانواده و همکار (بخش ۱۰)\\\",\\n      \\\"section\\\": \\\"۱۰. مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 102,\\n      \\\"title\\\": \\\"تعطیلی هفتگی و جلوگیری از زمان‌بندی جلسه روی تعطیلات (بخش ۲/۷)\\\",\\n      \\\"section\\\": \\\"۲/۷. اطلاعات پایه و زمان‌بندی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 103,\\n      \\\"title\\\": \\\"اضافه‌بهای شهریه (ساعت اضافی و آزمون) در ثبت‌نام و فاکتور (بخش ۶/۱۰)\\\",\\n      \\\"section\\\": \\\"۶/۱۰. ثبت‌نام و مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 104,\\n      \\\"title\\\": \\\"رتبه‌بندی در سطح پایهٔ تحصیلی و ترم (بخش ۹)\\\",\\n      \\\"section\\\": \\\"۹. نمرات و ارزیابی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 105,\\n      \\\"title\\\": \\\"ارتقای خودکار لیست انتظار با آزاد شدن ظرفیت دوره (بخش ۶)\\\",\\n      \\\"section\\\": \\\"۶. ثبت‌نام و انتخاب واحد\\\"\\n    },\\n    {\\n      \\\"issue\\\": 106,\\n      \\\"title\\\": \\\"دانلود کارنامه و رسید پرداخت از پرتال دانش‌آموز (بخش ۳/پرتال)\\\",\\n      \\\"section\\\": \\\"۳. دانش‌آموزان / پرتال\\\"\\n    },\\n    {\\n      \\\"issue\\\": 107,\\n      \\\"title\\\": \\\"درآمد استاد در گزارش ساعات و دستمزد بازه‌ای (بخش ۴/۱۲)\\\",\\n      \\\"section\\\": \\\"۴/۱۲. اساتید و گزارش‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 108,\\n      \\\"title\\\": \\\"چک‌های دریافتی: سررسید، وضعیت وصول و هشدار سررسید (بخش ۱۰)\\\",\\n      \\\"section\\\": \\\"۱۰. مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 109,\\n      \\\"title\\\": \\\"مبلغ نقدی شهریه در تعرفه و فاکتور (بخش ۱۰)\\\",\\n      \\\"section\\\": \\\"۱۰. مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 110,\\n      \\\"title\\\": \\\"تاریخ فراغت تحصیل و گزارش فارغ‌التحصیلان (بخش ۳/۱۲)\\\",\\n      \\\"section\\\": \\\"۳/۱۲. دانش‌آموزان و گزارش‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 111,\\n      \\\"title\\\": \\\"مالیات/عوارض و شرایط پرداخت در محاسبهٔ فاکتور و اقساط (بخش ۱۰/۱۴)\\\",\\n      \\\"section\\\": \\\"۱۰/۱۴. مالی و تنظیمات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 112,\\n      \\\"title\\\": \\\"ارسال پیامک/واتساپ هشدار غیبت به سرپرست از صفحهٔ پیگیری (بخش ۸/۱۴)\\\",\\n      \\\"section\\\": \\\"۸/۱۴. حضور و غیاب و تنظیمات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 113,\\n      \\\"title\\\": \\\"گزارش پروندهٔ کامل دانش‌آموز با خروجی چاپ/PDF/Excel/CSV (بخش ۱۲/۳)\\\",\\n      \\\"section\\\": \\\"۱۲/۳. گزارش‌ها و دانش‌آموزان\\\"\\n    },\\n    {\\n      \\\"issue\\\": 114,\\n      \\\"title\\\": \\\"تکالیف دوره و تحویل دانش‌آموز در پرتال (بخش ۶/۹)\\\",\\n      \\\"section\\\": \\\"۶/۹. ثبت‌نام و نمرات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 115,\\n      \\\"title\\\": \\\"گواهی اشتغال به تحصیل و پایان دوره با PDF رسمی و شماره ثبت (بخش ۳/۹)\\\",\\n      \\\"section\\\": \\\"۳/۹. دانش‌آموزان و نمرات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 116,\\n      \\\"title\\\": \\\"تفکیک بدهی سررسیدشده از اقساط آینده (قسط‌جاری) در گزارش وصولی (بخش ۱۰/۱۲)\\\",\\n      \\\"section\\\": \\\"۱۰/۱۲. مالی و گزارش‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 117,\\n      \\\"title\\\": \\\"دفتر نمرهٔ دوره: ثبت، ویرایش و حذف نمرهٔ دانش‌آموزان از رابط کاربری (بخش ۹)\\\",\\n      \\\"section\\\": \\\"۹. نمرات و ارزیابی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 118,\\n      \\\"title\\\": \\\"فرم ثبت‌نام دانش‌آموز در دوره با واجدیت، تکرار، تداخل، ظرفیت و لیست انتظار (بخش ۶)\\\",\\n      \\\"section\\\": \\\"۶. ثبت‌نام و انتخاب واحد\\\"\\n    },\\n    {\\n      \\\"issue\\\": 119,\\n      \\\"title\\\": \\\"مدیریت نیم‌رخ پرسنلی (سمت، استخدام، بیمه) و سوابق تدریس استاد از رابط کاربری (بخش ۴)\\\",\\n      \\\"section\\\": \\\"۴. اساتید\\\"\\n    },\\n    {\\n      \\\"issue\\\": 120,\\n      \\\"title\\\": \\\"مدیریت دروس/رشته‌ها از رابط کاربری (رگرسیون #42، بخش ۵/۲)\\\",\\n      \\\"section\\\": \\\"۵/۲. دروس و اطلاعات پایه\\\"\\n    },\\n    {\\n      \\\"issue\\\": 121,\\n      \\\"title\\\": \\\"پروندهٔ آموزشی دانش‌آموز: ایجاد خودکار و ویرایش وضعیت، کد دانش‌آموزی، تاریخ ثبت‌نام، شبا و عکس (بخش ۳)\\\",\\n      \\\"section\\\": \\\"۳. دانش‌آموزان\\\"\\n    },\\n    {\\n      \\\"issue\\\": 122,\\n      \\\"title\\\": \\\"اتصال حساب کاربری دبیر به پروندهٔ استاد در مدیریت کاربران (بخش ۱/۴)\\\",\\n      \\\"section\\\": \\\"۱/۴. کاربران و اساتید\\\"\\n    },\\n    {\\n      \\\"issue\\\": 123,\\n      \\\"title\\\": \\\"بازگشت وجه و ابطال پرداخت اشتباه با بازمحاسبهٔ فاکتور (بخش ۱۰)\\\",\\n      \\\"section\\\": \\\"۱۰. مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 124,\\n      \\\"title\\\": \\\"صفحهٔ مدیریت پشتیبان در تنظیمات: فهرست، تهیه و بازیابی محافظت‌شده (بخش ۱۴)\\\",\\n      \\\"section\\\": \\\"۱۴. پشتیبان و تنظیمات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 125,\\n      \\\"title\\\": \\\"پیش‌پرشدن فیش حقوقی استاد از ساعت کارکرد و حضور ماهانه (بخش ۴/۱۲)\\\",\\n      \\\"section\\\": \\\"۴/۱۲. اساتید و گزارش‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 126,\\n      \\\"title\\\": \\\"ثبت و مشاهدهٔ رویدادهای امنیتی: ورود، خروج، تلاش ناموفق و بازنشانی رمز (بخش ۱/۱۴)\\\",\\n      \\\"section\\\": \\\"۱/۱۴. کاربران و تنظیمات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 127,\\n      \\\"title\\\": \\\"احتساب حقوق پرداخت‌شدهٔ استاد در سود و زیان و جریان نقدی (بخش ۴/۱۱)\\\",\\n      \\\"section\\\": \\\"۴/۱۱. اساتید و هزینه‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 128,\\n      \\\"title\\\": \\\"factory برای ۱۵ مدل باقی‌مانده: فاکتور، پرداخت، قسط، نمره، حضور و … (بخش ۱۵)\\\",\\n      \\\"section\\\": \\\"۱۵. کیفیت و زیرساخت\\\"\\n    },\\n    {\\n      \\\"issue\\\": 129,\\n      \\\"title\\\": \\\"ایجاد و مدیریت جلسه‌های عادی دوره (هفتگی و تاریخ‌دار) از رابط کاربری (بخش ۵/۷)\\\",\\n      \\\"section\\\": \\\"۵/۷. دروس و زمان‌بندی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 130,\\n      \\\"title\\\": \\\"دفتر دریافت پرداخت‌ها (رسیدها) با فیلتر بازه، روش پرداخت و جمع بازه (بخش ۱۰/۱۲)\\\",\\n      \\\"section\\\": \\\"۱۰/۱۲. مالی و گزارش‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 131,\\n      \\\"title\\\": \\\"اعمال فوری غیرفعال‌سازی حساب و مدیریت نشست‌های فعال کاربران (بخش ۱/۱۴)\\\",\\n      \\\"section\\\": \\\"۱/۱۴. کاربران و تنظیمات\\\"\\n    },\\n    {\\n      \\\"issue\\\": 132,\\n      \\\"title\\\": \\\"صدور فاکتور دستی و برنامهٔ اقساط از رابط کاربری (بخش ۱۰)\\\",\\n      \\\"section\\\": \\\"۱۰. مالی\\\"\\n    },\\n    {\\n      \\\"issue\\\": 133,\\n      \\\"title\\\": \\\"محدودسازی صفحهٔ دوره‌ها بر پایهٔ نقش: دبیر فقط کلاس‌های خودش و منع نوشتن برای نقش‌های بدون مجوز (بخش ۱/۵/۷)\\\",\\n      \\\"section\\\": \\\"۱/۵/۷. دسترسی و دوره‌ها\\\"\\n    },\\n    {\\n      \\\"issue\\\": 134,\\n      \\\"title\\\": \\\"صفحهٔ مرکز گزارش‌ها (/reports) و پیوند «گزارش‌ها» در منو (بخش ۱۲)\\\",\\n      \\\"section\\\": \\\"۱۲. گزارش‌ها\\\"\\n    }\\n  ],\\n  \\\"notes\\\": \\\"نقشهٔ #28 تا #64 کامل شد: همهٔ نیازمندی‌های آکادمی پیاده و در صف بسته شدند. دروازه‌ها: `php artisan test` و `pint --test`، و از این پس CI (.github/workflows/ci.yml) هر دو را روی push به academy و PR به main اجرا می‌کند. مرجع نیازمندی‌ها REQUIREMENTS.md است؛ راهنمای درگاه‌ها docs/ci-and-tests.md. ممیزی نیازمندی‌ها در ۱۴۰۵/۱۰/۰۶ شکاف‌های پیاده‌نشده را به issue تبدیل کرد (#65 تا #80) و ترتیب‌شان در next است. باقی‌مانده‌های قدیمی باز به تأیید مالک نیاز دارند: #50 (زیر کامیت #49 تحویل شده)، سری قدیمی انگلیسی #7، #8، #15 تا #27 با همین نقشه هم‌پوشانی دارد، #2 نقشهٔ راه است. اجرای دوم db:seed از 2026-10-29 تکرارپذیر است (issue #9). #47 بسته شد: تقویم /schedule و ConflictDetector روی برنج. ممیزی ۱۴۰۵/۱۰/۰۸: شکاف‌های واقعی باقی‌مانده به #102 (تعطیلی هفتگی و اعتبارسنجی تعطیلات در زمان‌بندی)، #103 (اضافه‌بهای شهریه: ساعت اضافی/آزمون) و #104 (رتبه‌بندی در سطح پایه/ترم) اضافه شد و در next ثبت است. دور دوم ممیزی همان روز: #105 (ارتقای خودکار لیست انتظار)، #106 (دانلود کارنامه/رسید از پرتال دانش‌آموز) و #107 (درآمد استاد در گزارش بازه‌ای) اضافه شد. دور سوم (۱۴۰۵/۱۰/۰۹): #108 (چک دریافت‌شده: سررسید و وضعیت وصول)، #109 (مبلغ نقدی شهریه در تعرفه و فاکتور) و #110 (تاریخ فراغت و گزارش فارغ‌التحصیلان) اضافه شد. دور چهارم (۱۴۰۵/۱۰/۰۹): #111 (مالیات/عوارض و شرایط پرداخت در فاکتور و اقساط)، #112 (ارسال واقعی پیامک/واتساپ هشدار غیبت به سرپرست)، #113 (گزارش پروندهٔ کامل دانش‌آموز با خروجی) اضافه شد. دور پنجم (۱۴۰۵/۱۰/۰۹): #114 (تکالیف دوره و تحویل در پرتال)، #115 (گواهی اشتغال/پایان دوره با PDF رسمی)، #116 (تفکیک بدهی سررسیدشده در گزارش وصولی) اضافه شد؛ دور ششم همان روز پس از بازبینی کد: #117 (دفتر نمرهٔ دوره — هیچ فرم ثبت/ویرایش نمره‌ای در کد نبود، رگرسیون #21)، #118 (فرم ثبت‌نام دانش‌آموز در دوره — تنها ایجاد از seeder/تست بود) و #119 (مدیریت نیم‌رخ پرسنلی و سوابق تدریس استاد — مدل بود، رابط کاربری نبود) اضافه شد. دور هفتم (۱۴۰۵/۱۰/۱۰): #123 (بازگشت وجه/ابطال پرداخت — `Status::Refunded` تعریف شده ولی هیچ مسیر و استفاده‌ای ندارد)، #124 (صفحهٔ مدیریت پشتیبان — فقط CLI موجود است) و #125 (پیش‌پرشدن فیش حقوقی از ساعت کارکرد/حضور استاد) اضافه شد و #120-#122 که در دور قبل ساخته و از next جا مانده بودند ثبت شدند. دور هشتم (۱۴۰۵/۱۰/۱۰): #126 (ورود/خروج و رویدادهای امنیتی ثبت نمی‌شد و صفحهٔ مشاهده نداشت — بخش ۱ و ۱۴ REQUIREMENTS)، #127 (پرداخت فیش حقوقی هیچ هزینه‌ای نمی‌سازد و در سود و زیان/جریان نقدی غایب است — بخش ۴/۱۱) و #128 (factory پانزده مدل مالی/آموزشی وجود ندارد — R8 و بخش ۱۵) اضافه شد. دور نهم (۱۴۰۵/۱۰/۱۰): #129 (جلسهٔ عادی دوره از هیچ مسیری ساخته نمی‌شد؛ تنها `SessionScheduler::makeup` جلسه می‌سازد و تقویم/حضور/ساعت استاد در نصب تازه خالی می‌ماند — بخش ۵/۷)، #130 (هیچ صفحه‌ای پرداخت‌ها را فهرست نمی‌کند؛ `Payment` فقط داخل یک فاکتور دیده می‌شود — بخش ۱۰/۱۲) و #131 (بررسی `is_active` فقط در `EnsureUserHasRole` است و `/dashboard` و `/profile` بدون `role:` می‌مانند؛ صفحهٔ نشست‌های فعال هم نیست — بخش ۱/۱۴) اضافه شد. دور دهم (۱۴۰۵/۱۰/۱۰): #132 (هیچ مسیر/فرمی فاکتور صادر نمی‌کند؛ `Invoice::issue` فقط در `TuitionBilling` و `Installment::plan` هیچ‌جا از UI صدا زده نمی‌شود — بخش ۱۰)، #133 (`/courses` برای دبیر و پذیرش باز است ولی کامپوننت هیچ گیت نقش/محدودسازی استاد ندارد و دبیر می‌تواند دورهٔ دیگران را ویرایش/حذف کند؛ `Section::MyCourses` هم مسیر ندارد — بخش ۱/۵/۷) و #134 (هفت صفحهٔ گزارش وجود دارد ولی صفحهٔ `/reports` و لینک «گزارش‌ها» در منو نیست؛ `Section::Reports` مسیر ندارد — بخش ۱۲) اضافه شد.\\\"\\n}\", \"exit_code\": 0, \"error\": null}",
+          "tool_call_id": "call_ef69ce3998654f54a4f58ebd"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "patch",
+            "description": "Targeted find-and-replace edits in files. Use this instead of sed/awk in terminal. Uses fuzzy matching (9 strategies) so minor whitespace/indentation differences won't break it. Returns a unified diff. Auto-runs syntax checks after editing. Finds a unique string and replaces it.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File path to edit."
+                },
+                "old_string": {
+                  "type": "string",
+                  "description": "Exact text to find and replace. Must be unique in the file unless replace_all=true. Include surrounding context lines to ensure uniqueness."
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "Changed replacement text; it must differ from old_string. Pass empty string '' to delete the matched text."
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "description": "Replace all occurrences instead of requiring a unique match",
+                  "default": false
+                }
+              },
+              "required": [
+                "path",
+                "old_string",
+                "new_string"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read a text file with line numbers and pagination, or list a directory. Use this instead of cat/head/tail/ls in terminal. Output format: 'LINE_NUM|CONTENT'. Reads exceeding ~100K characters are truncated on a line boundary and return a next_offset; continue with offset to read the rest. Documents auto-extract to readable text: .ipynb, Office (.docx/.xlsx/.pptx and legacy .doc/.ppt/.xls), PDF (text layer), OpenDocument, RTF, EPUB, SQLite (.db/.sqlite: schema, row counts, first rows). Cannot read images/binary — use vision_analyze for images.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to read, or a directory to list with each entry's type and size (absolute, relative, or ~/path)"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "Line number to start reading from (1-indexed); negative reads the last N lines",
+                  "default": 1
+                },
+                "limit": {
+                  "type": "integer",
+                  "description": "Maximum number of lines to read. Reads are additionally capped at a ~100K-character budget with a next_offset continuation.",
+                  "default": 2000,
+                  "maximum": 2000
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "search_files",
+            "description": "Search file contents or find files by name. Use this instead of grep/rg/find/ls in terminal. Ripgrep-backed, faster than shell equivalents.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "description": "Regex for content search; glob (e.g. '*.py', '*config*') for file search."
+                },
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "content",
+                    "files"
+                  ],
+                  "description": "'content' searches inside files, 'files' finds files by name.",
+                  "default": "content"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "Directory or file to search in.",
+                  "default": "."
+                },
+                "file_glob": {
+                  "type": "string",
+                  "description": "Content search only: filter files by pattern (e.g. '*.py')."
+                },
+                "limit": {
+                  "type": "integer",
+                  "description": "Maximum number of results.",
+                  "default": 50
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "Skip first N results for pagination.",
+                  "default": 0
+                },
+                "order": {
+                  "type": "string",
+                  "enum": [
+                    "discovery",
+                    "modified"
+                  ],
+                  "description": "File search only: 'discovery' is fast bounded traversal order; 'modified' is exact global newest-first and may scan the full tree.",
+                  "default": "discovery"
+                },
+                "output_mode": {
+                  "type": "string",
+                  "enum": [
+                    "content",
+                    "files_only",
+                    "count"
+                  ],
+                  "description": "Content search only: 'content' shows matching lines with line numbers, 'files_only' lists file paths, 'count' shows match counts per file.",
+                  "default": "content"
+                },
+                "context": {
+                  "type": "integer",
+                  "description": "Content search only: lines of context before and after each match.",
+                  "default": 0
+                }
+              },
+              "required": [
+                "pattern"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "description": "Run shell commands on the OS/shell/backend named in your environment section. The cwd and env persist between calls: activate a virtualenv or export once. Output is truncated, full text saved to a file; never pipe through head/tail just to shorten output.\n\nForeground (default) returns when done; to wait a fixed time, sleep in the foreground, never a background or polling loop. Health-check background servers separately; use process_manage for jobs. Trust the result's \"cwd\" after a cd. Do not use it to read, search or edit text files (cat, head, tail, sed -n, grep, find, sed -i, echo >, heredocs): read_file, search_files, patch and write_file do that and are tracked.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string"
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Only for commands that must keep running after this call returns; returns a session_id.",
+                  "default": false
+                },
+                "timeout": {
+                  "type": "integer",
+                  "description": "Max seconds (default 180, foreground max 600). Finishing early returns at once, so set it generously. Above 600s the command runs as a tracked background process with notify_on_complete=true (the result says so; do not re-run it).",
+                  "minimum": 1
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Absolute working directory for this command only."
+                },
+                "pty": {
+                  "type": "boolean",
+                  "description": "With background=true: pseudo-terminal for interactive CLIs (REPLs, coding agents); drive it with process_manage write/submit. Local backend only.",
+                  "default": false
+                },
+                "notify": {
+                  "description": "With background=true. true: one notification on exit; use it for anything that ends (builds, tests, deploys), or the job runs silently. ['pattern', ...]: notify when a line matches, only for one-shot readiness on processes that never exit; rate-limited. Omit for servers/daemons.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "heartbeat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0,
+                  "description": "With background=true: also notify every N seconds (min 60) with new output; quiet ticks are skipped. For bounded jobs you must react to mid-run, never servers. Implies notify=true; 0 = off."
+                },
+                "persist_on_release": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "With background=true: survive session end, /new, compression and other cleanup (not host exit). Only for jobs the user explicitly wants to outlive the conversation."
+                }
+              },
+              "required": [
+                "command"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write_file",
+            "description": "Write content to a file, completely replacing existing content. Use this instead of echo/cat heredoc in terminal. Creates parent directories automatically. OVERWRITES the entire file — use 'patch' for targeted edits. For an EXISTING file, call read_file first: write_file refuses (file untouched) when this task has no current full read/write of the file or the file changed on disk since; on refusal, read_file, merge, then retry. Auto-runs syntax checks on .py/.json/.yaml/.toml and other linted languages; only NEW errors introduced by this write are surfaced (pre-existing errors are filtered out). The result's verified:true means the on-disk content hash was confirmed — do NOT re-read the file to check the write landed.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (will be created if it doesn't exist, overwritten if it does)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Complete content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "tool_search",
+            "description": "Search 33 additional tools that are loaded on demand. Send one keyword query per capability you need; returns matching tool names and descriptions. Then `tool_describe` loads schemas and `tool_call` invokes. Tools already in your tool list need no search.\n\nEvery tool listed below exists: never call it unavailable, and go straight to `tool_describe` when you see the exact name.\n\nDeferred tool catalog (call schemas via `tool_describe`, invoke via `tool_call`):\n- process_manage: Poll, wait on, send input to, or kill terminal(background=true) processes.\ncontext7 tools (6):\n- mcp__context7__get_prompt: Get a prompt by name from MCP server 'context7'\n- mcp__context7__list_prompts: List available prompts from MCP server 'context7'\n- mcp__context7__list_resources: List available resources from MCP server 'context7'\n- mcp__context7__query_docs: Use this whenever you write code that uses a library, framework, SDK, API, CLI…\n- mcp__context7__read_resource: Read a resource by URI from MCP server 'context7'\n- mcp__context7__resolve_library_id: Call this first for a question about a library, SDK, API, or CLI tool, unless…\ngithub tools (26):\n- mcp__github__add_issue_comment: Add a comment to an existing issue\n- mcp__github__create_branch: Create a new branch in a GitHub repository\n- mcp__github__create_issue: Create a new issue in a GitHub repository\n- mcp__github__create_or_update_file: Create or update a single file in a GitHub repository\n- mcp__github__create_pull_request: Create a new pull request in a GitHub repository\n- mcp__github__create_pull_request_review: Create a review on a pull request\n- mcp__github__create_repository: Create a new GitHub repository in your account\n- mcp__github__fork_repository: Fork a GitHub repository to your account or specified organization\n- mcp__github__get_file_contents: Get the contents of a file or directory from a GitHub repository\n- mcp__github__get_issue: Get details of a specific issue in a GitHub repository.\n- mcp__github__get_pull_request: Get details of a specific pull request\n- mcp__github__get_pull_request_comments: Get the review comments on a pull request\n- mcp__github__get_pull_request_files: Get the list of files changed in a pull request\n- mcp__github__get_pull_request_reviews: Get the reviews on a pull request\n- mcp__github__get_pull_request_status: Get the combined status of all status checks for a pull request\n- mcp__github__list_commits: Get list of commits of a branch in a GitHub repository\n- mcp__github__list_issues: List issues in a GitHub repository with filtering options\n- mcp__github__list_pull_requests: List and filter repository pull requests\n- mcp__github__merge_pull_request: Merge a pull request\n- mcp__github__push_files: Push multiple files to a GitHub repository in a single commit\n- mcp__github__search_code: Search for code across GitHub repositories\n- mcp__github__search_issues: Search for issues and pull requests across GitHub repositories\n- mcp__github__search_repositories: Search for GitHub repositories\n- mcp__github__search_users: Search for users on GitHub\n- mcp__github__update_issue: Update an existing issue in a GitHub repository\n- mcp__github__update_pull_request_branch: Update a pull request branch with the latest changes from the base branch",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "queries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "One query per capability. App or server name if you know it, plus action and object. Extra words are fine."
+                },
+                "limit": {
+                  "type": "integer",
+                  "description": "Max matches per query (default 5)."
+                }
+              },
+              "required": [
+                "queries"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "tool_describe",
+            "description": "Load the full JSON schemas for tools returned by `tool_search`. Required before `tool_call` if a tool's parameters are unknown. Batch every schema you need into one call.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Exact tool names (as returned by tool_search). A single string is accepted and treated as one name."
+                }
+              },
+              "required": [
+                "names"
+              ]
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "tool_call",
+            "description": "Invoke deferred tools: `calls` is an array of {name, arguments}, one entry per invocation (batch independent calls; results come back in order). Arguments match the schema from `tool_describe`; approvals and hooks apply as usual.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "calls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Exact tool name to invoke."
+                      },
+                      "arguments": {
+                        "type": "object",
+                        "description": "Arguments matching the tool schema."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "arguments"
+                    ]
+                  },
+                  "description": "One or more independent deferred tool invocations."
+                }
+              },
+              "required": [
+                "calls"
+              ]
+            }
+          }
+        }
+      ],
+      "reasoning_effort": "medium"
+    }
+  },
+  "error": {
+    "type": "invalid_request_error",
+    "message": "Error code: 400 - {'error': {'message': '[400]: {\"error\":{\"type\":\"server_error\",\"message\":\"Upstream request failed: Model is unavailable.\"}}', 'type': 'invalid_request_error', 'code': 'bad_request'}}",
+    "status_code": 400,
+    "code": "bad_request",
+    "body": {
+      "message": "[400]: {\"error\":{\"type\":\"server_error\",\"message\":\"Upstream request failed: Model is unavailable.\"}}",
+      "type": "invalid_request_error",
+      "code": "bad_request"
+    },
+    "response_status": 400,
+    "response_text": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Upstream request failed: Model is unavailable.\\\"}}\",\"type\":\"invalid_request_error\",\"code\":\"bad_request\"}}"
+  }
+}
