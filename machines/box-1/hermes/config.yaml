@@ -72,8 +72,6 @@ display:
 stt:
   enabled: true
   language: en
-  local:
-    model: base
   openai:
     model: whisper-1
     language: ''
@@ -108,7 +106,7 @@ updates:
   pre_update_backup: false
   backup_keep: 5
   non_interactive_local_changes: stash
-_config_version: 61
+_config_version: 69
 custom_providers:
   - base_url: http://127.0.0.1:20128/v1
     key_env: HERMES_CUSTOM_127_0_0_1_20128_API_KEY
